@@ -43,6 +43,7 @@ public class BoardService {
     private final FileStorageService fileStorageService;
     private final CmBoardTypeRepository cmBoardTypeRepository;
     private final BoardTypeService boardTypeService;
+    private final BoardVoteService boardVoteService;
 
     @Transactional(readOnly = true)
     public Page<CommunityBoardListDto> getBoardList(String boardTypeFg, int page, int size, String userId) {
@@ -138,6 +139,8 @@ public class BoardService {
         if (dto.getTitle() == null || dto.getTitle().isBlank() || dto.getContent() == null || dto.getContent().isBlank()) {
             throw new IllegalArgumentException("제목과 내용을 모두 입력해주세요.");
         }
+        // 첨부 투표 검증 (투표 사용 게시판만, 파일 저장 전에 검증)
+        BoardVoteService.ValidatedVote vote = boardVoteService.validate(dto.getVote(), boardType);
 
         String currentDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         Long attachNo = null;
@@ -149,7 +152,9 @@ public class BoardService {
         }
 
         Board board = new Board();
-        board.setBoardTypeFg(dto.getBoardTypeFg());
+        // (구) 자유/초보자 구분 컬럼은 NOT NULL 이므로 값이 없으면 기본값 '0' 저장
+        // 게시판 구분은 BOARD_TYPE_NO 기준으로만 사용 (추후 컬럼을 NULL 허용으로 바꾸면 이 기본값 제거 가능)
+        board.setBoardTypeFg(dto.getBoardTypeFg() != null && !dto.getBoardTypeFg().isBlank() ? dto.getBoardTypeFg() : "0");
         board.setBoardTypeNo(boardType.getBoardTypeNo());
         board.setViewCnt(0);
         board.setWriterUserId(dto.getUserId());
@@ -167,6 +172,11 @@ public class BoardService {
         board.setUpdId(dto.getUserId());
 
         Board savedBoard = boardRepository.save(board);
+
+        // 투표 저장 (게시글과 같은 트랜잭션)
+        if (vote != null) {
+            boardVoteService.create(savedBoard.getBoardNo(), vote, dto.getUserId(), currentDateTime);
+        }
 
         // 3. Save BoardAttachment
         if (attachNo != null) {

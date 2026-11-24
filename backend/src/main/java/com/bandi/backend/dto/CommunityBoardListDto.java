@@ -26,12 +26,13 @@ public class CommunityBoardListDto {
     private String boardTypeNm;
     private Integer viewCnt;
     private String pinYn;
+    private String voteEndDtime;   // 투표가 있는 글이면 종료 일시 (없으면 null)
 
     /** 기존 JPQL 생성자 호환용 (게시판 유형 정보 없음) */
     public CommunityBoardListDto(Long boardNo, String boardTypeFg, String title, String regDate,
                                  String writerUserId, String userNickNm, Long likeCnt, Long commentCnt,
                                  Boolean isLiked, String maskingYn) {
         this(boardNo, boardTypeFg, title, regDate, writerUserId, userNickNm, likeCnt, commentCnt,
-                isLiked, maskingYn, null, null, null, null);
+                isLiked, maskingYn, null, null, null, null, null);
     }
 }

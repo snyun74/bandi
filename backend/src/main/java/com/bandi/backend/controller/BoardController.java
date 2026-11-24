@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 public class BoardController {
 
     private final BoardService boardService;
+    private final com.bandi.backend.service.BoardVoteService boardVoteService;
 
     /**
      * 게시글 목록
@@ -34,6 +35,29 @@ public class BoardController {
             return ResponseEntity.ok(boardService.getBoardList(boardTypeFg, page, size, safeUserId));
         }
         return ResponseEntity.badRequest().body(java.util.Map.of("message", "게시판을 선택해 주세요."));
+    }
+
+    /** 게시글 투표 조회 (투표가 없으면 204) */
+    @GetMapping("/posts/{boardNo}/vote")
+    public ResponseEntity<?> getVote(@PathVariable Long boardNo,
+            @RequestParam(required = false) String userId) {
+        com.bandi.backend.dto.BoardVoteDto vote = boardVoteService.getVote(boardNo, userId);
+        return vote == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(vote);
+    }
+
+    /** 투표 참여 (변경·취소 불가) - 입력 오류 400, 로그인 필요 403, 이미 참여 409 */
+    @PostMapping("/posts/{boardNo}/vote/join")
+    public ResponseEntity<?> joinVote(@PathVariable Long boardNo,
+            @RequestBody com.bandi.backend.dto.BoardVoteJoinDto dto) {
+        try {
+            return ResponseEntity.ok(boardVoteService.join(boardNo, dto.getUserId(), dto.getVoteItemNos()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(java.util.Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(java.util.Map.of("message", e.getMessage()));
+        }
     }
 
     /** 게시글 조회수 증가 (상세 화면 진입 시 1회 호출) */

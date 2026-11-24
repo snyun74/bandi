@@ -16,6 +16,7 @@ interface BoardPost {
     commentCnt: number;
     viewCnt?: number;
     pinYn?: string;
+    voteEndDtime?: string | null;
     isLiked: boolean;
     content?: string;
     profileImg?: string;
@@ -64,6 +65,12 @@ const BoardList: React.FC = () => {
     const lastPostRef = useRef<HTMLDivElement | null>(null);
 
     const boardName = boardInfo?.boardTypeNm || (boardNotFound ? '게시판' : '');
+
+    // 한국 시간 기준 현재 일시 (YYYYMMDDHHMMSS) - 투표 진행/종료 표시용
+    const nowKst = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    }).format(new Date()).replace(/[^0-9]/g, '');
 
     // 게시판 정보 조회
     useEffect(() => {
@@ -303,6 +310,11 @@ const BoardList: React.FC = () => {
                                             {post.pinYn === 'Y' && (
                                                 <span className="text-[11px] font-bold text-white bg-[#003C48] rounded px-1.5 py-0.5 shrink-0">
                                                     공지
+                                                </span>
+                                            )}
+                                            {post.voteEndDtime && (
+                                                <span className={`text-[11px] font-bold rounded px-1.5 py-0.5 shrink-0 ${post.voteEndDtime > nowKst ? 'text-[#8A4B00] bg-[#FFF1DB]' : 'text-gray-600 bg-gray-100'}`}>
+                                                    {post.voteEndDtime > nowKst ? '투표 진행중' : '투표 종료'}
                                                 </span>
                                             )}
                                             <h4 className="text-[14px] font-semibold leading-[18px] text-[#2F2F31] truncate">

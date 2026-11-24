@@ -4,6 +4,7 @@ import { FaChevronLeft, FaHeart, FaRegHeart, FaRegCommentDots, FaRegBookmark, Fa
 import CommonModal from '../components/common/CommonModal';
 import SectionTitle from '../components/common/SectionTitle';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
+import BoardVoteBox from '../components/board/BoardVoteBox';
 import { validateFileSize } from '../utils/fileUtils';
 
 const UserAvatar: React.FC<{ userId: string; size?: string; isAnonymous?: boolean; onClick?: () => void }> = ({ userId, size = 'w-8 h-8', isAnonymous = false, onClick }) => {
@@ -621,6 +622,9 @@ const BoardDetail: React.FC = () => {
                     <div className="text-gray-800 text-sm leading-relaxed whitespace-pre-line mb-6 min-h-[100px]">
                         {post.content}
                     </div>
+
+                    {/* 투표 (있는 글만 표시) */}
+                    {boardNo && <BoardVoteBox boardNo={boardNo} />}
 
                     {/* Attached Image */}
                     {post.attachFilePath && (

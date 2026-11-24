@@ -56,7 +56,8 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
                         "b.boardTypeNo, " +
                         "t.boardTypeNm, " +
                         "b.viewCnt, " +
-                        "b.pinYn) " +
+                        "b.pinYn, " +
+                        "(SELECT v.voteEndDtime FROM CmBoardVote v WHERE v.boardNo = b.boardNo)) " +
                         "FROM Board b " +
                         "LEFT JOIN com.bandi.backend.entity.member.User u ON b.writerUserId = u.userId " +
                         "LEFT JOIN CmBoardType t ON b.boardTypeNo = t.boardTypeNo " +
@@ -89,7 +90,8 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
                         "b.boardTypeNo, " +
                         "t.boardTypeNm, " +
                         "b.viewCnt, " +
-                        "b.pinYn) " +
+                        "b.pinYn, " +
+                        "(SELECT v.voteEndDtime FROM CmBoardVote v WHERE v.boardNo = b.boardNo)) " +
                         "FROM Board b " +
                         "LEFT JOIN com.bandi.backend.entity.member.User u ON b.writerUserId = u.userId " +
                         "LEFT JOIN CmBoardType t ON b.boardTypeNo = t.boardTypeNo " +
@@ -113,7 +115,8 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
                         "b.boardTypeNo, " +
                         "t.boardTypeNm, " +
                         "b.viewCnt, " +
-                        "b.pinYn) " +
+                        "b.pinYn, " +
+                        "(SELECT v.voteEndDtime FROM CmBoardVote v WHERE v.boardNo = b.boardNo)) " +
                         "FROM Board b " +
                         "LEFT JOIN com.bandi.backend.entity.member.User u ON b.writerUserId = u.userId " +
                         "LEFT JOIN CmBoardType t ON b.boardTypeNo = t.boardTypeNo " +
