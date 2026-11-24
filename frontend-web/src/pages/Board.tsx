@@ -1,12 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaChevronLeft, FaChevronRight, FaHeart, FaComment, FaPen, FaFire, FaComments, FaGraduationCap } from 'react-icons/fa';
+import { FaChevronLeft, FaChevronRight, FaHeart, FaComment, FaPen, FaFire } from 'react-icons/fa';
 import DefaultProfile from '../components/common/DefaultProfile';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
 
+interface TopBoardType {
+    boardTypeNo: number;
+    boardTypeNm: string;
+}
+
 interface HotPost {
     boardNo: number;
-    boardTypeFg: string;
+    boardTypeFg?: string;
+    boardTypeNo?: number;
+    boardTypeNm?: string;
     title: string;
     regDate: string;
     writerUserId?: string;
@@ -23,7 +30,8 @@ interface HotPost {
 const Board: React.FC = () => {
     const navigate = useNavigate();
     const [hotPosts, setHotPosts] = useState<HotPost[]>([]);
-    
+    const [topBoards, setTopBoards] = useState<TopBoardType[]>([]);
+
     // Recent posts state for infinite scroll
     const [recentPosts, setRecentPosts] = useState<HotPost[]>([]);
     const [page, setPage] = useState(0);
@@ -36,7 +44,20 @@ const Board: React.FC = () => {
 
     useEffect(() => {
         fetchHotPosts();
+        fetchTopBoards();
     }, []);
+
+    // 인기 게시판 (최근 1개월 활동 기준 TOP 5)
+    const fetchTopBoards = async () => {
+        try {
+            const res = await fetch('/api/board-types/top?size=5');
+            if (res.ok) {
+                setTopBoards(await res.json());
+            }
+        } catch (e) {
+            console.error("Error fetching top boards", e);
+        }
+    };
 
     useEffect(() => {
         fetchRecentPosts();
@@ -116,9 +137,11 @@ const Board: React.FC = () => {
                 {/* 상단: 카테고리 뱃지 + 제목 + 작성일 */}
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className="text-[#0098CC] text-[12px] font-bold leading-[14px] shrink-0">
-                            {post.boardTypeFg === '1' ? '초보자게시판' : '자유게시판'}
-                        </span>
+                        {post.boardTypeNm && (
+                            <span className="text-[#0098CC] text-[12px] font-bold leading-[14px] shrink-0 max-w-[40%] truncate">
+                                {post.boardTypeNm}
+                            </span>
+                        )}
                         <h4 className="text-[14px] font-semibold leading-[18px] text-[#2F2F31] truncate">
                             {post.title}
                         </h4>
@@ -201,44 +224,38 @@ const Board: React.FC = () => {
             </div>
 
             <div className="p-4 space-y-6 max-w-lg mx-auto w-full">
-                {/* 1. 카테고리 카드 바로가기 */}
+                {/* 1. 인기 게시판 바로가기 (최근 1개월 활동 TOP 5) */}
                 <section>
                     <div className="flex items-center justify-between mb-2.5">
-                        <h2 className="text-[15px] font-bold text-[#0B1114]">게시판 둘러보기</h2>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <div
-                            onClick={() => navigate('/main/board/list/0')}
-                            className="bg-white rounded-[14px] p-4 border border-[#ECECEC] shadow-[0px_2px_8px_rgba(0,0,0,0.03)] cursor-pointer hover:border-[#00BDF8] hover:shadow-md transition-all flex flex-col justify-between group"
+                        <h2 className="text-[15px] font-bold text-[#0B1114]">인기 게시판</h2>
+                        <button
+                            onClick={() => navigate('/main/board/types')}
+                            className="flex items-center gap-1 text-[13px] font-medium text-[#737373] hover:text-[#00BDF8] transition-colors"
                         >
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="w-9 h-9 rounded-xl bg-[#E6F7FE] text-[#0098CC] flex items-center justify-center text-lg">
-                                    <FaComments size={18} />
-                                </div>
-                                <FaChevronRight size={12} className="text-gray-300 group-hover:text-[#00BDF8] group-hover:translate-x-0.5 transition-all" />
-                            </div>
-                            <div>
-                                <h3 className="text-[15px] font-bold text-[#2F2F31] group-hover:text-[#00BDF8] transition-colors">자유 게시판</h3>
-                                <p className="text-[11px] text-[#737373] mt-0.5">밴드 이야기와 일상 소통</p>
-                            </div>
-                        </div>
-
-                        <div
-                            onClick={() => navigate('/main/board/list/1')}
-                            className="bg-white rounded-[14px] p-4 border border-[#ECECEC] shadow-[0px_2px_8px_rgba(0,0,0,0.03)] cursor-pointer hover:border-[#00BDF8] hover:shadow-md transition-all flex flex-col justify-between group"
-                        >
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="w-9 h-9 rounded-xl bg-[#FFF4E6] text-[#FF922B] flex items-center justify-center text-lg">
-                                    <FaGraduationCap size={18} />
-                                </div>
-                                <FaChevronRight size={12} className="text-gray-300 group-hover:text-[#FF922B] group-hover:translate-x-0.5 transition-all" />
-                            </div>
-                            <div>
-                                <h3 className="text-[15px] font-bold text-[#2F2F31] group-hover:text-[#FF922B] transition-colors">초보자 게시판</h3>
-                                <p className="text-[11px] text-[#737373] mt-0.5">악기·밴드 입문자 Q&A</p>
-                            </div>
-                        </div>
+                            전체 게시판
+                            <FaChevronRight size={10} />
+                        </button>
                     </div>
+                    {topBoards.length === 0 ? (
+                        <div className="bg-white rounded-[12px] p-5 text-center text-gray-400 text-xs border border-[#ECECEC]">
+                            아직 개설된 게시판이 없습니다.
+                        </div>
+                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            {topBoards.map((bt, idx) => (
+                                <button
+                                    key={bt.boardTypeNo}
+                                    onClick={() => navigate(`/main/board/type/${bt.boardTypeNo}`)}
+                                    className="flex items-center gap-1.5 bg-white border border-[#ECECEC] rounded-full pl-1.5 pr-3.5 py-1.5 hover:border-[#00BDF8] transition-colors max-w-full"
+                                >
+                                    <span className={`shrink-0 w-[22px] h-[22px] rounded-full flex items-center justify-center text-[11px] font-extrabold ${idx < 3 ? 'bg-[#00BDF8] text-white' : 'bg-[#EEF2F4] text-gray-600'}`}>
+                                        {idx + 1}
+                                    </span>
+                                    <span className="text-[13px] font-bold text-[#2F2F31] truncate">{bt.boardTypeNm}</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </section>
 
                 {/* 2. Hot 인기 게시글 */}
@@ -295,7 +312,7 @@ const Board: React.FC = () => {
 
             {/* 우하단 플로팅 글쓰기 FAB 버튼 */}
             <button
-                onClick={() => navigate('/main/board/write/0')}
+                onClick={() => navigate('/main/board/write')}
                 className="fixed bottom-[calc(var(--nav-height,56px)+var(--safe-bottom,0px)+18px)] right-4 md:right-[max(1.25rem,calc((100vw-480px)/2+1.25rem))] w-[48px] h-[48px] rounded-full bg-[#00BDF8] hover:bg-[#00a8e0] active:scale-95 text-white shadow-lg flex items-center justify-center transition-all z-40"
                 aria-label="글쓰기"
             >

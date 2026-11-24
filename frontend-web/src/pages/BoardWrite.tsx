@@ -1,13 +1,40 @@
-import React, { useState, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FaChevronLeft, FaPaperclip } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 import SectionTitle from '../components/common/SectionTitle';
 import { validateFileSize } from '../utils/fileUtils';
 
+interface BoardTypeOption {
+    boardTypeNo: number;
+    boardTypeNm: string;
+}
+
+/**
+ * 게시글 작성 (/main/board/write?boardTypeNo=)
+ * - 게시판에서 들어오면 해당 게시판이 선택되고, 메인/커뮤니티에서 들어오면 직접 선택
+ */
 const BoardWrite: React.FC = () => {
     const navigate = useNavigate();
-    const { boardTypeFg } = useParams<{ boardTypeFg: string }>();
+    const [searchParams] = useSearchParams();
+    const initialBoardTypeNo = searchParams.get('boardTypeNo') || '';
+
+    const [boardTypes, setBoardTypes] = useState<BoardTypeOption[]>([]);
+    const [boardTypeNo, setBoardTypeNo] = useState<string>(initialBoardTypeNo);
+
+    // 작성 가능한 게시판 목록 (인기순)
+    useEffect(() => {
+        (async () => {
+            try {
+                const res = await fetch('/api/board-types?sort=POPULAR');
+                if (res.ok) {
+                    setBoardTypes(await res.json());
+                }
+            } catch (e) {
+                console.error('Failed to fetch board types', e);
+            }
+        })();
+    }, []);
 
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
@@ -45,6 +72,14 @@ const BoardWrite: React.FC = () => {
     };
 
     const handleSubmit = async () => {
+        if (!boardTypeNo) {
+            setModal({
+                isOpen: true,
+                message: "게시판을 선택해 주세요.",
+                onConfirm: () => setModal(prev => ({ ...prev, isOpen: false }))
+            });
+            return;
+        }
         if (!title.trim() || !content.trim()) {
             setModal({
                 isOpen: true,
@@ -67,7 +102,7 @@ const BoardWrite: React.FC = () => {
         const formData = new FormData();
         // Construct the JSON object for the 'data' part
         const boardData = {
-            boardTypeFg: boardTypeFg || "0",
+            boardTypeNo: Number(boardTypeNo),
             title: title,
             content: content,
             userId: userId,
@@ -99,6 +134,12 @@ const BoardWrite: React.FC = () => {
                 });
             } else {
                 let errorMessage = "게시글 작성에 실패했습니다.";
+                try {
+                    const data = await response.json();
+                    if (data?.message) errorMessage = data.message;
+                } catch {
+                    // 메시지 없는 응답은 기본 문구 사용
+                }
                 setModal({
                     isOpen: true,
                     message: errorMessage,
@@ -115,7 +156,10 @@ const BoardWrite: React.FC = () => {
         }
     };
 
-    const boardName = boardTypeFg === '0' ? "자유 게시판" : "초보자 게시판";
+    const selectedBoard = boardTypes.find(b => String(b.boardTypeNo) === boardTypeNo);
+    const boardName = selectedBoard ? selectedBoard.boardTypeNm : "게시판";
+    // 게시판에서 진입했고 목록에 있는 게시판이면 선택 고정 (메인/커뮤니티에서 진입 시 직접 선택)
+    const isBoardFixed = !!initialBoardTypeNo && !!selectedBoard;
 
     return (
         <div className="flex flex-col h-full bg-white font-['Pretendard']" style={{ fontFamily: '"Pretendard", sans-serif' }}>
@@ -128,6 +172,25 @@ const BoardWrite: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 pb-20">
+                {/* 게시판 선택 */}
+                {!isBoardFixed && (
+                    <div className="mb-4">
+                        <SectionTitle className="!mt-0 mb-2">게시판</SectionTitle>
+                        <label htmlFor="write-board-type" className="sr-only">게시판 선택</label>
+                        <select
+                            id="write-board-type"
+                            value={boardTypeNo}
+                            onChange={(e) => setBoardTypeNo(e.target.value)}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BDF8]"
+                        >
+                            <option value="">게시판을 선택하세요</option>
+                            {boardTypes.map(b => (
+                                <option key={b.boardTypeNo} value={b.boardTypeNo}>{b.boardTypeNm}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+
                 {/* Title */}
                 <div className="mb-4">
                     <SectionTitle className="!mt-0 mb-2">제목</SectionTitle>

@@ -23,5 +23,8 @@ public class CommunityBoardDetailDto {
     private String youtubeUrl;
     private String attachFilePath;
     private String maskingYn;
+    private Long boardTypeNo;
+    private String boardTypeNm;
+    private Integer viewCnt;
     private List<CommunityBoardCommentDto> comments;
 }

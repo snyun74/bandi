@@ -38,6 +38,7 @@ import ClanBoardPostCreate from './pages/ClanBoardPostCreate';
 import ClanBoardPostDetail from './pages/ClanBoardPostDetail';
 import VoteList from './pages/VoteList';
 import BoardList from './pages/BoardList';
+import BoardTypeList from './pages/BoardTypeList';
 import BoardWrite from './pages/BoardWrite';
 import BoardDetail from './pages/BoardDetail';
 import MyJamList from './pages/MyJamList';
@@ -259,8 +260,13 @@ function App() {
             <Route path="jam/vote/:voteId" element={<JamVoteDetail />} />
             <Route path="membersador" element={<Membersador />} />
 
-            <Route path="board/list/:boardTypeFg" element={<BoardList />} />
-            <Route path="board/write/:boardTypeFg" element={<BoardWrite />} />
+            {/* 게시판 유형(사용자 개설 게시판) 개편 */}
+            <Route path="board/types" element={<BoardTypeList />} />
+            <Route path="board/type/:boardTypeNo" element={<BoardList />} />
+            <Route path="board/write" element={<BoardWrite />} />
+            {/* (구) 자유/초보자 게시판 주소 호환 */}
+            <Route path="board/list/:boardTypeFg" element={<Navigate to="/main/board/types" replace />} />
+            <Route path="board/write/:boardTypeFg" element={<Navigate to="/main/board/write" replace />} />
             <Route path="board/detail/:boardNo" element={<BoardDetail />} />
             <Route path="jam/schedule/:jamId" element={<JamScheduleCapture />} />
             <Route path="jam/reservation/studios" element={<JamStudioList />} />

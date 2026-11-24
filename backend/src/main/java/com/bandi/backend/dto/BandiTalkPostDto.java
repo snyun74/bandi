@@ -23,4 +23,6 @@ public class BandiTalkPostDto {
     private String maskingYn;
     private Long likeCnt;
     private Long commentCnt;
+    private Long boardTypeNo;
+    private String boardTypeNm;
 }

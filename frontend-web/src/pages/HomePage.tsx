@@ -33,9 +33,15 @@ interface UpcomingSchedule {
     isClan: string;
 }
 
+interface TopBoardType {
+    boardTypeNo: number;
+    boardTypeNm: string;
+}
+
 interface BandiTalkPost {
     boardNo: number;
-    boardTypeFg: string;
+    boardTypeFg?: string;
+    boardTypeNm?: string | null;
     title: string;
     content: string;
     regDate: string;
@@ -78,6 +84,8 @@ export default function HomePage() {
 
     // 4 영역: 실시간 밴디톡
     const [bandiTalkPosts, setBandiTalkPosts] = useState<BandiTalkPost[]>([]);
+    // 지금 뜨는 게시판 TOP 5 (최근 1개월 글 + 댓글 활동 기준)
+    const [topBoards, setTopBoards] = useState<TopBoardType[]>([]);
 
     // 2 영역 '만들기' 모달 상태
     const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
@@ -183,6 +191,7 @@ export default function HomePage() {
 
     useEffect(() => {
         fetchBandiTalkPosts();
+        fetchTopBoards();
         if (userId) {
             fetchUpcomingSchedules();
             fetchMyClans();
@@ -239,6 +248,18 @@ export default function HomePage() {
         }
     };
 
+    // 신규 영역: 지금 뜨는 게시판 TOP 5 조회 (비로그인도 목록은 노출)
+    const fetchTopBoards = async () => {
+        try {
+            const res = await fetch('/api/board-types/top?size=5');
+            if (res.ok) {
+                setTopBoards(await res.json());
+            }
+        } catch (e) {
+            console.error('Failed to fetch top boards', e);
+        }
+    };
+
     // 4 영역: 밴디톡 게시글 조회
     const fetchBandiTalkPosts = async () => {
         try {
@@ -257,7 +278,7 @@ export default function HomePage() {
                 const posts = fallbackData.content || fallbackData || [];
                 setBandiTalkPosts(posts.slice(0, 2).map((p: any) => ({
                     boardNo: p.boardNo,
-                    boardTypeFg: p.boardTypeFg || "0",
+                    boardTypeNm: p.boardTypeNm || null,
                     title: p.title || "",
                     content: p.content || p.title || "",
                     regDate: p.regDate || p.insDtime || "",
@@ -747,6 +768,48 @@ export default function HomePage() {
                     </section>
 
                     {/* ========================================================================= */}
+                    {/* 신규 영역. 지금 뜨는 게시판 TOP 5 (최근 1개월 글 + 댓글 활동 기준) */}
+                    {/* ========================================================================= */}
+                    {topBoards.length > 0 && (
+                        <section className="pt-2">
+                            <div className="flex items-end justify-between mb-3">
+                                <div>
+                                    <h2 className="text-[18px] font-bold leading-[26px] text-[#0B1114]">지금 뜨는 게시판</h2>
+                                    <p className="text-[12px] text-[#737373]">최근 1개월 글 + 댓글 활동 기준</p>
+                                </div>
+                                <button
+                                    onClick={() => requireAuth(() => navigate('/main/board/types'), {
+                                        title: '다양한 게시판을 둘러보세요! 📋',
+                                        description: '게시판 목록을 보시려면\n로그인이 필요합니다.'
+                                    })}
+                                    className="flex items-center gap-1 text-[13px] font-medium text-[#737373] hover:text-[#00BDF8] transition-colors pb-1 shrink-0"
+                                >
+                                    <span>더보기</span>
+                                    <FaChevronRight size={10} />
+                                </button>
+                            </div>
+                            <div className="bg-white rounded-[14px] border border-[#ECECEC] overflow-hidden">
+                                {topBoards.map((bt, idx) => (
+                                    <button
+                                        key={bt.boardTypeNo}
+                                        onClick={() => requireAuth(() => navigate(`/main/board/type/${bt.boardTypeNo}`), {
+                                            title: '게시판 이야기를 확인해 보세요! 💬',
+                                            description: '게시판 글을 보시려면\n로그인이 필요합니다.'
+                                        })}
+                                        className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors ${idx < topBoards.length - 1 ? 'border-b border-[#F0F2F3]' : ''}`}
+                                    >
+                                        <span className={`shrink-0 w-[26px] h-[26px] rounded-lg flex items-center justify-center text-[13px] font-extrabold ${idx < 3 ? 'bg-[#00BDF8] text-white' : 'bg-[#EEF2F4] text-gray-600'}`}>
+                                            {idx + 1}
+                                        </span>
+                                        <span className="flex-1 min-w-0 text-[15px] font-bold text-[#0B1114] truncate">{bt.boardTypeNm}</span>
+                                        <FaChevronRight size={11} className="shrink-0 text-gray-300" />
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {/* ========================================================================= */}
                     {/* 4 영역. 밴드 합주의 모든 이야기 실시간 밴디톡 */}
                     {/* ========================================================================= */}
                     <section className="pt-2">
@@ -790,9 +853,11 @@ export default function HomePage() {
                                         {/* 상단: 카테고리 뱃지 + 제목 + 작성일 */}
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-2 min-w-0 flex-1">
-                                                <span className="text-[#0098CC] text-[12px] font-bold leading-[14px] shrink-0">
-                                                    {post.boardTypeFg === '1' ? '초보자게시판' : '자유게시판'}
-                                                </span>
+                                                {post.boardTypeNm && (
+                                                    <span className="text-[#0098CC] text-[12px] font-bold leading-[14px] shrink-0 max-w-[40%] truncate">
+                                                        {post.boardTypeNm}
+                                                    </span>
+                                                )}
                                                 <h4 className="text-[14px] font-semibold leading-[18px] text-[#2F2F31] truncate">
                                                     {post.title}
                                                 </h4>
@@ -866,7 +931,7 @@ export default function HomePage() {
             {/* 우하단 플로팅 글쓰기 FAB 버튼 (자유게시판 글쓰기 이동) */}
             {/* ========================================================================= */}
             <button
-                onClick={() => requireAuth(() => navigate('/main/board/write/0'), {
+                onClick={() => requireAuth(() => navigate('/main/board/write'), {
                     title: '밴디톡에 글을 남겨보세요! ✍️',
                     description: '자유롭게 소통하고 질문하려면\n로그인이 필요합니다.'
                 })}

@@ -12,15 +12,35 @@ public class BoardController {
 
     private final BoardService boardService;
 
+    /**
+     * 게시글 목록
+     * - boardTypeNo: 게시판 유형별 목록 (고정글 우선, keyword 제목 검색)
+     * - boardTypeFg: (구) 자유/초보자 구분 목록 - 하위 호환용
+     */
     @GetMapping
     public ResponseEntity<?> getBoardList(
-            @RequestParam String boardTypeFg,
+            @RequestParam(required = false) Long boardTypeNo,
+            @RequestParam(required = false) String boardTypeFg,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String userId) {
         // userId can be null if not logged in
         String safeUserId = (userId != null) ? userId : "";
-        return ResponseEntity.ok(boardService.getBoardList(boardTypeFg, page, size, safeUserId));
+        if (boardTypeNo != null) {
+            return ResponseEntity.ok(boardService.getBoardListByType(boardTypeNo, keyword, page, size, safeUserId));
+        }
+        if (boardTypeFg != null) {
+            return ResponseEntity.ok(boardService.getBoardList(boardTypeFg, page, size, safeUserId));
+        }
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", "게시판을 선택해 주세요."));
+    }
+
+    /** 게시글 조회수 증가 (상세 화면 진입 시 1회 호출) */
+    @PostMapping("/posts/{boardNo}/view")
+    public ResponseEntity<?> increaseViewCnt(@PathVariable Long boardNo) {
+        boardService.increaseViewCnt(boardNo);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/hot")
@@ -47,8 +67,12 @@ public class BoardController {
     public ResponseEntity<?> createBoardPost(
             @RequestPart("data") com.bandi.backend.dto.CommunityBoardCreateDto dto,
             @RequestPart(value = "file", required = false) org.springframework.web.multipart.MultipartFile file) {
-        boardService.createBoardPost(dto, file);
-        return ResponseEntity.ok().build();
+        try {
+            boardService.createBoardPost(dto, file);
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
     }
 
     @GetMapping("/posts/{boardNo}")

@@ -1,19 +1,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FaChevronLeft, FaPen, FaSearch, FaHeart, FaComment, FaTrashAlt } from 'react-icons/fa';
+import { FaChevronLeft, FaPen, FaSearch, FaHeart, FaComment, FaTrashAlt, FaEye } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 import DefaultProfile from '../components/common/DefaultProfile';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
 
 interface BoardPost {
     boardNo: number;
-    boardTypeFg: string;
+    boardTypeNo?: number;
     title: string;
     regDate: string;
     userNickNm: string;
     writerUserId?: string;
     likeCnt: number;
     commentCnt: number;
+    viewCnt?: number;
+    pinYn?: string;
     isLiked: boolean;
     content?: string;
     profileImg?: string;
@@ -21,9 +23,24 @@ interface BoardPost {
     maskingYn?: string;
 }
 
+/** 게시판 유형 상세 (GET /api/board-types/{no}) */
+interface BoardTypeInfo {
+    boardTypeNo: number;
+    boardTypeNm: string;
+    boardTypeDesc: string | null;
+    voteUseYn: string;
+    ownerNickNm: string | null;
+}
+
+/**
+ * 게시판별 게시글 목록 (/main/board/type/:boardTypeNo)
+ * - 고정글(공지) 우선, 최신순, 제목 검색, 무한 스크롤
+ */
 const BoardList: React.FC = () => {
     const navigate = useNavigate();
-    const { boardTypeFg } = useParams<{ boardTypeFg: string }>();
+    const { boardTypeNo } = useParams<{ boardTypeNo: string }>();
+    const [boardInfo, setBoardInfo] = useState<BoardTypeInfo | null>(null);
+    const [boardNotFound, setBoardNotFound] = useState(false);
     const [posts, setPosts] = useState<BoardPost[]>([]);
     const [page, setPage] = useState(0);
     const [hasMore, setHasMore] = useState(true);
@@ -46,7 +63,29 @@ const BoardList: React.FC = () => {
     const observer = useRef<IntersectionObserver | null>(null);
     const lastPostRef = useRef<HTMLDivElement | null>(null);
 
-    const boardName = boardTypeFg === '0' ? "자유 게시판" : "초보자 게시판";
+    const boardName = boardInfo?.boardTypeNm || (boardNotFound ? '게시판' : '');
+
+    // 게시판 정보 조회
+    useEffect(() => {
+        if (!boardTypeNo) return;
+        let cancelled = false;
+        setBoardInfo(null);
+        setBoardNotFound(false);
+        (async () => {
+            try {
+                const res = await fetch(`/api/board-types/${boardTypeNo}`);
+                if (cancelled) return;
+                if (res.ok) {
+                    setBoardInfo(await res.json());
+                } else {
+                    setBoardNotFound(true);
+                }
+            } catch (e) {
+                console.error('Failed to fetch board type', e);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [boardTypeNo]);
 
     // Reset list when board type or search query changes
     useEffect(() => {
@@ -54,15 +93,15 @@ const BoardList: React.FC = () => {
         setPage(0);
         setHasMore(true);
         fetchPosts(0, true);
-    }, [boardTypeFg, searchQuery]);
+    }, [boardTypeNo, searchQuery]);
 
     const fetchPosts = async (pageNum: number, isReset: boolean = false) => {
-        if (!boardTypeFg) return;
+        if (!boardTypeNo) return;
         setLoading(true);
         try {
             const currentUserId = localStorage.getItem("userId") || "";
             const params = new URLSearchParams();
-            params.append('boardTypeFg', boardTypeFg);
+            params.append('boardTypeNo', boardTypeNo);
             params.append('userId', currentUserId);
             params.append('page', pageNum.toString());
             params.append('size', '30');
@@ -175,8 +214,17 @@ const BoardList: React.FC = () => {
             alert("로그인이 필요한 서비스입니다.");
             return;
         }
-        navigate(`/main/board/write/${boardTypeFg}`);
+        navigate(`/main/board/write?boardTypeNo=${boardTypeNo}`);
     };
+
+    if (boardNotFound) {
+        return (
+            <div className="flex flex-col min-h-screen bg-[#F7F9FC] font-['Pretendard'] items-center justify-center gap-3 p-6 text-center">
+                <p className="text-sm text-gray-600">게시판을 찾을 수 없습니다.</p>
+                <button onClick={() => navigate('/main/board/types')} className="text-sm font-bold text-[#0B7FA8] underline">게시판 목록으로</button>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col min-h-screen bg-[#F7F9FC] font-['Pretendard'] text-gray-900 pb-20 relative">
@@ -190,16 +238,34 @@ const BoardList: React.FC = () => {
                     >
                         <FaChevronLeft size={18} />
                     </button>
-                    <h1 className="text-[18px] font-bold text-[#0B1114]">{boardName}</h1>
+                    <h1 className="text-[18px] font-bold text-[#0B1114] truncate">{boardName}</h1>
                 </div>
                 <button
                     onClick={handleWriteClick}
                     className="p-1.5 text-[#00BDF8] hover:text-[#00a8e0] active:scale-95 transition-all"
                     title="글쓰기"
+                    aria-label="글쓰기"
                 >
                     <FaPen size={18} />
                 </button>
             </div>
+
+            {/* 게시판 소개 */}
+            {boardInfo && (boardInfo.boardTypeDesc || boardInfo.voteUseYn === 'Y' || boardInfo.ownerNickNm) && (
+                <div className="bg-white px-5 pt-3 pb-4 border-b border-[#ECECEC] space-y-2">
+                    {boardInfo.boardTypeDesc && (
+                        <p className="text-[13px] leading-5 text-gray-600 whitespace-pre-wrap max-w-lg mx-auto">{boardInfo.boardTypeDesc}</p>
+                    )}
+                    <div className="flex items-center gap-1.5 max-w-lg mx-auto">
+                        {boardInfo.voteUseYn === 'Y' && (
+                            <span className="text-[11px] font-bold text-[#8A4B00] bg-[#FFF1DB] rounded px-1.5 py-0.5">투표 사용</span>
+                        )}
+                        {boardInfo.ownerNickNm && (
+                            <span className="text-[11px] text-gray-500">개설 {boardInfo.ownerNickNm}</span>
+                        )}
+                    </div>
+                </div>
+            )}
 
             <div className="p-4 space-y-4 max-w-lg mx-auto w-full">
                 {/* Search */}
@@ -207,7 +273,8 @@ const BoardList: React.FC = () => {
                     <form onSubmit={handleSearch} className="relative">
                         <input
                             type="text"
-                            placeholder="제목으로 검색"
+                            placeholder="이 게시판에서 제목 검색"
+                            aria-label="이 게시판에서 제목 검색"
                             className="w-full bg-white border border-[#ECECEC] rounded-full py-2.5 pl-10 pr-4 text-sm text-[#2F2F31] placeholder-gray-400 focus:outline-none focus:border-[#00BDF8] shadow-[0px_2px_6px_rgba(0,0,0,0.02)] transition-all"
                             value={keyword}
                             onChange={(e) => setKeyword(e.target.value)}
@@ -230,12 +297,14 @@ const BoardList: React.FC = () => {
                                     onClick={() => navigate(`/main/board/detail/${post.boardNo}`)}
                                     className="bg-white rounded-[12px] p-[16px_20px] border border-[#ECECEC] shadow-[0px_2px_8px_rgba(0,0,0,0.03)] cursor-pointer hover:border-gray-300 hover:shadow-md transition-all space-y-3"
                                 >
-                                    {/* 상단: 카테고리 뱃지 + 제목 + 작성일 */}
+                                    {/* 상단: 고정글 뱃지 + 제목 + 작성일 */}
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                                            <span className="text-[#0098CC] text-[12px] font-bold leading-[14px] shrink-0">
-                                                {post.boardTypeFg === '1' ? '초보자' : '자유'}
-                                            </span>
+                                            {post.pinYn === 'Y' && (
+                                                <span className="text-[11px] font-bold text-white bg-[#003C48] rounded px-1.5 py-0.5 shrink-0">
+                                                    공지
+                                                </span>
+                                            )}
                                             <h4 className="text-[14px] font-semibold leading-[18px] text-[#2F2F31] truncate">
                                                 {post.title}
                                             </h4>
@@ -294,6 +363,10 @@ const BoardList: React.FC = () => {
                                             <span className="flex items-center gap-1 text-[12px] font-bold text-[#8E9196]">
                                                 <FaComment size={11} className="text-[#D9D9DB]" />
                                                 {post.commentCnt || 0}
+                                            </span>
+                                            <span className="flex items-center gap-1 text-[12px] font-semibold text-[#8E9196]" title="조회수">
+                                                <FaEye size={12} className="text-[#C4C7CB]" />
+                                                {post.viewCnt || 0}
                                             </span>
                                             {post.writerUserId === userId && (
                                                 <button

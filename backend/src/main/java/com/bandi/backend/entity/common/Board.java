@@ -50,4 +50,12 @@ public class Board {
 
     @Column(name = "masking_yn", length = 1)
     private String maskingYn;
+
+    // 게시판유형고유번호 (CM_BOARD_TYPE)
+    @Column(name = "board_type_no")
+    private Long boardTypeNo;
+
+    // 조회수 (NOT NULL, 기본 0)
+    @Column(name = "view_cnt", nullable = false)
+    private Integer viewCnt = 0;
 }

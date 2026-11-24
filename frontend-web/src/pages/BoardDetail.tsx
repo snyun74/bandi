@@ -58,7 +58,10 @@ interface Comment {
 
 interface PostDetail {
     boardNo: number;
-    boardTypeFg: string;
+    boardTypeFg?: string;
+    boardTypeNo?: number;
+    boardTypeNm?: string;
+    viewCnt?: number;
     title: string;
     content: string;
     writerUserId: string;
@@ -128,6 +131,12 @@ const BoardDetail: React.FC = () => {
             fetchPostDetail();
             fetchComments();
         }
+    }, [boardNo]);
+
+    // 조회수 증가: 게시글 진입 시 1회만 (좋아요·스크랩 후 상세 재조회 시에는 증가하지 않음)
+    useEffect(() => {
+        if (!boardNo) return;
+        fetch(`/api/boards/posts/${boardNo}/view`, { method: 'POST' }).catch(() => { /* 조회수 실패는 무시 */ });
     }, [boardNo]);
 
     const fetchPostDetail = async () => {
@@ -437,7 +446,7 @@ const BoardDetail: React.FC = () => {
 
         const formData = new FormData();
         const boardData = {
-            boardTypeFg: post?.boardTypeFg || "0",
+            boardTypeNo: post?.boardTypeNo,
             title: editTitle,
             content: editContent,
             userId: userId,
@@ -530,7 +539,7 @@ const BoardDetail: React.FC = () => {
         return <div className="p-4 text-center">Loading...</div>;
     }
 
-    const boardName = post.boardTypeFg === "0" ? "자유 게시판" : "초보자 게시판";
+    const boardName = post.boardTypeNm || "밴디톡";
     const isAuthor = post.writerUserId === userId;
 
     return (
@@ -605,7 +614,7 @@ const BoardDetail: React.FC = () => {
                             >
                                 {post.userNickNm || "익명"}
                             </div>
-                            <div className="text-xs text-gray-500">{formatDate(post.regDate)}</div>
+                            <div className="text-xs text-gray-500">{formatDate(post.regDate)} · 조회 {post.viewCnt ?? 0}</div>
                         </div>
                     </div>
 

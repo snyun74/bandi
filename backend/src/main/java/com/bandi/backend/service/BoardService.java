@@ -41,11 +41,37 @@ public class BoardService {
     private final CmBlockRepository cmBlockRepository;
     private final com.bandi.backend.repository.UserRepository userRepository;
     private final FileStorageService fileStorageService;
+    private final CmBoardTypeRepository cmBoardTypeRepository;
+    private final BoardTypeService boardTypeService;
 
     @Transactional(readOnly = true)
     public Page<CommunityBoardListDto> getBoardList(String boardTypeFg, int page, int size, String userId) {
         Pageable pageable = PageRequest.of(page, size);
         return boardRepository.findBoardList(boardTypeFg, userId, pageable);
+    }
+
+    /** 게시판 유형별 게시글 목록 (고정글 우선, 제목 검색) */
+    @Transactional(readOnly = true)
+    public Page<CommunityBoardListDto> getBoardListByType(Long boardTypeNo, String keyword, int page, int size, String userId) {
+        int safeSize = Math.max(1, Math.min(size, 50));
+        Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
+
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        // LIKE 특수문자(%, _)는 '!' 로 이스케이프하여 문자 그대로 검색
+        String pattern = "%" + kw.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return boardRepository.findBoardListByType(boardTypeNo, kw, pattern, userId, pageable);
+    }
+
+    /** 게시글 조회수 증가 (상세 화면 진입 시 1회) */
+    @Transactional
+    public void increaseViewCnt(Long boardNo) {
+        boardRepository.increaseViewCnt(boardNo);
+    }
+
+    /** 게시판 유형명 조회 (없으면 null) */
+    private String findBoardTypeNm(Long boardTypeNo) {
+        if (boardTypeNo == null) return null;
+        return cmBoardTypeRepository.findById(boardTypeNo).map(CmBoardType::getBoardTypeNm).orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -62,36 +88,8 @@ public class BoardService {
 
     @Transactional(readOnly = true)
     public List<com.bandi.backend.dto.BandiTalkPostDto> getBandiTalkPosts() {
-        List<Board> freePosts = boardRepository.findTopByBoardType("0", PageRequest.of(0, 1));
-        List<Board> begPosts = boardRepository.findTopByBoardType("1", PageRequest.of(0, 1));
-
-        java.util.Set<Long> addedIds = new java.util.HashSet<>();
-        List<Board> selectedBoards = new ArrayList<>();
-
-        if (freePosts != null && !freePosts.isEmpty()) {
-            selectedBoards.add(freePosts.get(0));
-            addedIds.add(freePosts.get(0).getBoardNo());
-        }
-        if (begPosts != null && !begPosts.isEmpty()) {
-            if (!addedIds.contains(begPosts.get(0).getBoardNo())) {
-                selectedBoards.add(begPosts.get(0));
-                addedIds.add(begPosts.get(0).getBoardNo());
-            }
-        }
-
-        // 2건 미만일 경우 최신 활성 글 중에서 채움
-        if (selectedBoards.size() < 2) {
-            List<Board> recent = boardRepository.findTopRecent(PageRequest.of(0, 5));
-            if (recent != null) {
-                for (Board b : recent) {
-                    if (!addedIds.contains(b.getBoardNo())) {
-                        selectedBoards.add(b);
-                        addedIds.add(b.getBoardNo());
-                        if (selectedBoards.size() >= 2) break;
-                    }
-                }
-            }
-        }
+        // 게시판 구분 없이 최신 정상 게시글 2건 (게시판명은 배지로 표시)
+        List<Board> selectedBoards = boardRepository.findTopRecent(PageRequest.of(0, 2));
 
         List<com.bandi.backend.dto.BandiTalkPostDto> result = new ArrayList<>();
         for (Board b : selectedBoards) {
@@ -125,6 +123,8 @@ public class BoardService {
                     .maskingYn(b.getMaskingYn())
                     .likeCnt(likeCnt)
                     .commentCnt(commentCnt)
+                    .boardTypeNo(b.getBoardTypeNo())
+                    .boardTypeNm(findBoardTypeNm(b.getBoardTypeNo()))
                     .build());
         }
 
@@ -133,6 +133,12 @@ public class BoardService {
 
     @Transactional
     public void createBoardPost(CommunityBoardCreateDto dto, MultipartFile file) {
+        // 게시판 유형 필수 + 사용 중인 게시판인지 확인 (파일 저장 전에 검증)
+        CmBoardType boardType = boardTypeService.getActiveBoardTypeOrThrow(dto.getBoardTypeNo());
+        if (dto.getTitle() == null || dto.getTitle().isBlank() || dto.getContent() == null || dto.getContent().isBlank()) {
+            throw new IllegalArgumentException("제목과 내용을 모두 입력해주세요.");
+        }
+
         String currentDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         Long attachNo = null;
 
@@ -144,6 +150,8 @@ public class BoardService {
 
         Board board = new Board();
         board.setBoardTypeFg(dto.getBoardTypeFg());
+        board.setBoardTypeNo(boardType.getBoardTypeNo());
+        board.setViewCnt(0);
         board.setWriterUserId(dto.getUserId());
         board.setTitle(dto.getTitle());
         board.setContent(dto.getContent());
@@ -225,6 +233,9 @@ public class BoardService {
                 .youtubeUrl(board.getYoutubeUrl())
                 .attachFilePath(attachFilePath)
                 .maskingYn(board.getMaskingYn())
+                .boardTypeNo(board.getBoardTypeNo())
+                .boardTypeNm(findBoardTypeNm(board.getBoardTypeNo()))
+                .viewCnt(board.getViewCnt())
                 .build();
     }
 
