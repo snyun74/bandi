@@ -40,6 +40,18 @@ public class CmBoardType {
     @Column(name = "board_type_stat_cd", length = 20, nullable = false)
     private String boardTypeStatCd;
 
+    // 게시판개설자ID (공식 게시판은 기본값 'ADMIN')
+    @Column(name = "create_user_id", length = 20, nullable = false)
+    private String createUserId;
+
+    // 게시판구분코드 (OFFICIAL:공식, USER:유저개설)
+    @Column(name = "board_catg_cd", length = 20, nullable = false)
+    private String boardCatgCd;
+
+    // 게시판즐겨찾기(구독)수
+    @Column(name = "subs_cnt", nullable = false)
+    private Integer subsCnt = 0;
+
     @Column(name = "ins_dtime", length = 14, nullable = false)
     private String insDtime;
 

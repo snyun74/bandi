@@ -30,6 +30,8 @@ public class BoardTypeService {
     public static final String SORT_POPULAR = "POPULAR";
     public static final String SORT_NEWEST = "NEWEST";
     public static final String SORT_MINE = "MINE";
+    public static final String CATG_OFFICIAL = "OFFICIAL";
+    public static final String CATG_USER = "USER";
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter YMDHMS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -68,7 +70,7 @@ public class BoardTypeService {
                         || dto.getBoardTypeNm().toLowerCase().contains(kw)
                         || (dto.getBoardTypeDesc() != null && dto.getBoardTypeDesc().toLowerCase().contains(kw)))
                 .filter(dto -> !SORT_MINE.equals(sortKey)
-                        || (userId != null && !userId.isBlank() && userId.equals(dto.getInsId())))
+                        || (userId != null && !userId.isBlank() && userId.equals(dto.getCreateUserId())))
                 .collect(Collectors.toList());
 
         if (SORT_NEWEST.equals(sortKey) || SORT_MINE.equals(sortKey)) {
@@ -84,9 +86,10 @@ public class BoardTypeService {
                 .filter(t -> STAT_ACTIVE.equals(t.getBoardTypeStatCd()))
                 .orElseThrow(() -> new IllegalArgumentException("게시판을 찾을 수 없습니다."));
 
-        String ownerNickNm = userRepository.findById(type.getInsId())
-                .map(u -> u.getUserNickNm())
-                .orElse(null);
+        // 유저 개설 게시판만 개설자 닉네임 표시 (공식 게시판은 표시하지 않음)
+        String ownerNickNm = CATG_USER.equals(type.getBoardCatgCd()) && type.getCreateUserId() != null
+                ? userRepository.findById(type.getCreateUserId()).map(u -> u.getUserNickNm()).orElse(null)
+                : null;
 
         BoardTypeDto dto = toDto(type, null);
         dto.setOwnerNickNm(ownerNickNm);
@@ -141,6 +144,10 @@ public class BoardTypeService {
         type.setMainDispYn("Y");
         type.setVoteUseYn(voteUseYn);
         type.setBoardTypeStatCd(STAT_ACTIVE);
+        // 현재는 공식 게시판 개설 기능이 없으므로 모두 유저 개설 게시판으로 등록 (개설자 ID 필수)
+        type.setCreateUserId(userId);
+        type.setBoardCatgCd(CATG_USER);
+        type.setSubsCnt(0);
         type.setInsDtime(now);
         type.setInsId(userId);
         type.setUpdDtime(now);
@@ -228,6 +235,9 @@ public class BoardTypeService {
                 .mainDispYn(t.getMainDispYn())
                 .popularRank(rank)
                 .insId(t.getInsId())
+                .createUserId(t.getCreateUserId())
+                .boardCatgCd(t.getBoardCatgCd())
+                .subsCnt(t.getSubsCnt())
                 .insDtime(t.getInsDtime())
                 .build();
     }
