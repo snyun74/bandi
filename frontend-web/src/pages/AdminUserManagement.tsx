@@ -4,6 +4,7 @@ import { FaChevronLeft, FaSearch, FaUserSlash } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
 
+import { adminFetch } from '../utils/adminFetch';
 interface AdminUser {
     userId: string;
     userNm: string;
@@ -39,14 +40,14 @@ const AdminUserManagement: React.FC = () => {
 
     const fetchUsers = async () => {
         try {
-            const response = await fetch('/api/admin/users/list');
+            const response = await adminFetch('/api/admin/users/list');
             if (response.ok) {
                 const data = await response.json();
                 setUsers(data);
             }
 
             // Fetch Stats
-            const statsRes = await fetch('/api/admin/users/stats');
+            const statsRes = await adminFetch('/api/admin/users/stats');
             if (statsRes.ok) {
                 const statsData = await statsRes.json();
                 setUserStats(statsData);
@@ -70,7 +71,7 @@ const AdminUserManagement: React.FC = () => {
             onConfirm: async () => {
                 const currentAdminId = localStorage.getItem('userId');
                 try {
-                    const response = await fetch(`/api/admin/users/${userId}/withdraw`, {
+                    const response = await adminFetch(`/api/admin/users/${userId}/withdraw`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ updId: currentAdminId })

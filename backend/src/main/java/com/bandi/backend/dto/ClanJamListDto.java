@@ -26,6 +26,7 @@ public class ClanJamListDto {
     private String attachFilePath;
     private List<JamRoleDto> roles;
     private boolean isFull; // For sorting convenience
+    private Long unionNo;   // 연합 합주방이면 연합 번호 (목록에 '연합' 표시용)
 
     @Getter
     @Setter

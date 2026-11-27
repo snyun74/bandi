@@ -72,7 +72,12 @@ public interface BnGroupRepository extends JpaRepository<BnGroup, Long> {
 
     @Query(value = "SELECT * FROM BN_GROUP G " +
             "WHERE G.BN_STAT_CD = 'A' " +
-            "AND ( (:clanId IS NULL AND G.CN_NO IS NULL) OR (:clanId IS NOT NULL AND G.CN_NO = :clanId) ) " +
+            "AND ( (:clanId IS NULL AND G.CN_NO IS NULL) OR (:clanId IS NOT NULL AND G.CN_NO = :clanId) " +
+            // 연합 합주방: 이 밴드가 승인(CN)된 진행 중(A) 연합의 합주방도 '밴드 합주팀' 목록에 함께 노출
+            "      OR (:clanId IS NOT NULL AND G.UNION_NO IN ( " +
+            "            SELECT UG.UNION_NO FROM CN_UNION_GROUP UG " +
+            "              JOIN CN_UNION UN ON UN.UNION_NO = UG.UNION_NO " +
+            "             WHERE UG.CN_NO = :clanId AND UG.APPR_STAT_CD = 'CN' AND UN.UNION_STAT_CD = 'A' )) ) " +
             "AND G.BN_CONF_FG IN ('N', 'Y') " +
             "AND ( :keyword IS NULL OR :keyword = '' " +
             "      OR REPLACE(UPPER(G.BN_NM), ' ', '') LIKE CONCAT('%', :keyword, '%') " +
@@ -82,4 +87,10 @@ public interface BnGroupRepository extends JpaRepository<BnGroup, Long> {
     java.util.List<BnGroup> findFilteredBands(@Param("clanId") Long clanId, @Param("keyword") String keyword);
 
     java.util.List<BnGroup> findByCnNoAndBnConfFgAndBnStatCd(Long cnNo, String bnConfFg, String bnStatCd);
+
+    /** 연합 합주방 중 진행 중(A)인 방 (연합 해산 시 종료 처리용) */
+    java.util.List<BnGroup> findByUnionNoAndBnStatCd(Long unionNo, String bnStatCd);
+
+    /** 특정 밴드가 만든 연합 합주방 중 진행 중(A)인 방 (밴드가 연합에서 나갈 때 종료 처리용) */
+    java.util.List<BnGroup> findByUnionNoAndCnNoAndBnStatCd(Long unionNo, Long cnNo, String bnStatCd);
 }

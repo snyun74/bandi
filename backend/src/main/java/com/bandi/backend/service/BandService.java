@@ -33,6 +33,7 @@ public class BandService {
     private final com.bandi.backend.repository.BnRoomRepository bnRoomRepository;
     private final com.bandi.backend.repository.BandScheduleRepository bandScheduleRepository;
     private final com.bandi.backend.repository.UserRepository userRepository;
+    private final UnionService unionService;
 
     @Transactional
     public Long createBand(BandCreateRequestDto dto) {
@@ -40,10 +41,21 @@ public class BandService {
         String currentDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         String currentDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
 
+        // 0. 연합 합주방: 연합 채팅방 참여자만 생성 가능, 소속 밴드는 생성자의 연합 채팅방 소속 밴드로 고정
+        com.bandi.backend.entity.clan.CnUnion union = null;
+        if (dto.getUnionNo() != null) {
+            union = unionService.requireJamCreatable(dto.getUnionNo(), userId);
+            dto.setClanId(unionService.chatCnNo(union, userId));
+        }
+
         // 1. Save BN_GROUP
         BnGroup group = new BnGroup();
         group.setBnType(dto.getClanId() != null ? "CLAN" : "NORL");
         group.setCnNo(dto.getClanId());
+        if (union != null) {
+            group.setUnionNo(union.getUnionNo());
+            group.setGrpChatNo(union.getGrpChatNo());
+        }
         group.setBnNm(dto.getTitle());
         group.setBnSongNm(dto.getSongTitle());
         group.setBnSingerNm(dto.getArtist());
@@ -108,6 +120,11 @@ public class BandService {
         chatRoom.setUpdId(userId);
 
         bandChatRoomRepository.save(chatRoom);
+
+        // 5. 연합 합주방이면 연합 채팅방에 생성 알림
+        if (union != null) {
+            unionService.announceJamCreated(union, userId, dto.getTitle());
+        }
 
         return bnNo;
     }
@@ -215,6 +232,7 @@ public class BandService {
                     .status(group.getBnConfFg())
                     .roles(roleDtos)
                     .isFull(isFull)
+                    .unionNo(group.getUnionNo())
                     .build());
         }
 
@@ -253,6 +271,11 @@ public class BandService {
 
         if ("Y".equals(group.getBnConfFg())) {
             throw new RuntimeException("확정된 합주는 변경할 수 없습니다.");
+        }
+
+        // 연합 합주방: 연합 채팅방 참여자만 참여 가능 (일반 합주방은 기존 조건 그대로)
+        if (group.getUnionNo() != null) {
+            unionService.requireUnionJamParticipant(group.getUnionNo(), dto.getUserId());
         }
 
         // 0. Check for duplicate join - REMOVED to allow multi-session
@@ -1371,6 +1394,11 @@ public class BandService {
 
         if ("Y".equals(group.getBnConfFg())) {
             throw new RuntimeException("확정된 합주는 예약할 수 없습니다.");
+        }
+
+        // 연합 합주방: 연합 채팅방 참여자만 대기 예약 가능 (일반 합주방은 기존 조건 그대로)
+        if (group.getUnionNo() != null) {
+            unionService.requireUnionJamParticipant(group.getUnionNo(), userId);
         }
 
         // 중복 예약 방지

@@ -4,6 +4,7 @@ import { FaChevronLeft, FaCheck, FaTimes, FaQuestion, FaGlobe } from 'react-icon
 import CommonModal from '../components/common/CommonModal';
 import YouTubeEmbed, { getYouTubeVideoId } from '../components/common/YouTubeEmbed';
 
+import { adminFetch } from '../utils/adminFetch';
 interface AdminClanApprovalDto {
     cnNo: number;
     cnNm: string;
@@ -29,7 +30,7 @@ const AdminClanApprovalPage: React.FC = () => {
     const fetchClans = async () => {
         try {
             setLoading(true);
-            const res = await fetch('/api/admin/clans');
+            const res = await adminFetch('/api/admin/clans');
             if (res.ok) {
                 const data = await res.json();
                 setClans(data);
@@ -60,7 +61,7 @@ const AdminClanApprovalPage: React.FC = () => {
             formData.append('status', status);
             formData.append('userId', userId);
 
-            const res = await fetch(`/api/admin/clans/${cnNo}/status`, {
+            const res = await adminFetch(`/api/admin/clans/${cnNo}/status`, {
                 method: 'PUT',
                 body: formData
             });

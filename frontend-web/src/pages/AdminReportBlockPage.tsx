@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FaChevronLeft, FaTrash, FaCheck, FaTimes, FaExclamationTriangle, FaSearch } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 
+import { adminFetch } from '../utils/adminFetch';
 // ... (interfaces remain same)
 interface Report {
     reportNo: number;
@@ -88,7 +89,7 @@ const AdminReportBlockPage: React.FC = () => {
         if (isLoading) return;
         setIsLoading(true);
         try {
-            const res = await fetch(`/api/admin/clans/reports?page=${page}&size=30&search=${encodeURIComponent(search)}`);
+            const res = await adminFetch(`/api/admin/clans/reports?page=${page}&size=30&search=${encodeURIComponent(search)}`);
             if (res.ok) {
                 const data = await res.json();
                 const newReports = data.content;
@@ -110,7 +111,7 @@ const AdminReportBlockPage: React.FC = () => {
         if (isLoading) return;
         setIsLoading(true);
         try {
-            const res = await fetch(`/api/admin/clans/blocks?page=${page}&size=30&search=${encodeURIComponent(search)}`);
+            const res = await adminFetch(`/api/admin/clans/blocks?page=${page}&size=30&search=${encodeURIComponent(search)}`);
             if (res.ok) {
                 const data = await res.json();
                 const newBlocks = data.content;
@@ -158,7 +159,7 @@ const AdminReportBlockPage: React.FC = () => {
             message: `해당 신고를 ${statusText}하시겠습니까?`,
             onConfirm: async () => {
                 try {
-                    const res = await fetch(`/api/admin/clans/reports/${reportNo}/status?status=${status}&userId=${currentUserId}`, {
+                    const res = await adminFetch(`/api/admin/clans/reports/${reportNo}/status?status=${status}&userId=${currentUserId}`, {
                         method: 'PUT'
                     });
                     if (res.ok) {
@@ -188,7 +189,7 @@ const AdminReportBlockPage: React.FC = () => {
             message: `${userNick}님의 ${blockNick}님 차단을 해제하시겠습니까?`,
             onConfirm: async () => {
                 try {
-                    const res = await fetch(`/api/admin/clans/blocks?userId=${userId}&blockUserId=${blockUserId}`, {
+                    const res = await adminFetch(`/api/admin/clans/blocks?userId=${userId}&blockUserId=${blockUserId}`, {
                         method: 'DELETE'
                     });
                     if (res.ok) {

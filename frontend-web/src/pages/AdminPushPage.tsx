@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 
+import { adminFetch } from '../utils/adminFetch';
 interface DeviceStats {
     totalDeviceCount: number;
     androidCount: number;
@@ -92,14 +93,14 @@ const AdminPushPage: React.FC = () => {
     const fetchData = async () => {
         try {
             // 1. Device stats
-            const statsRes = await fetch('/api/admin/push/device-stats');
+            const statsRes = await adminFetch('/api/admin/push/device-stats');
             if (statsRes.ok) {
                 const statsData = await statsRes.json();
                 setStats(statsData);
             }
 
             // 2. Users for autocomplete
-            const usersRes = await fetch('/api/admin/users/list');
+            const usersRes = await adminFetch('/api/admin/users/list');
             if (usersRes.ok) {
                 const usersData = await usersRes.json();
                 setAllUsers(usersData);
@@ -115,7 +116,7 @@ const AdminPushPage: React.FC = () => {
     const fetchHistory = async () => {
         setLoadingHistory(true);
         try {
-            const res = await fetch('/api/admin/push/history?limit=30');
+            const res = await adminFetch('/api/admin/push/history?limit=30');
             if (res.ok) {
                 const histData = await res.json();
                 setHistory(histData);
@@ -204,7 +205,7 @@ const AdminPushPage: React.FC = () => {
 
         try {
             const currentAdmin = adminUserId || localStorage.getItem('userId') || 'admin';
-            const res = await fetch('/api/admin/push/send', {
+            const res = await adminFetch('/api/admin/push/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -238,7 +239,7 @@ const AdminPushPage: React.FC = () => {
                 });
             }
             fetchHistory();
-            const statsRes = await fetch('/api/admin/push/device-stats');
+            const statsRes = await adminFetch('/api/admin/push/device-stats');
             if (statsRes.ok) setStats(await statsRes.json());
         } catch (e) {
             console.error(e);

@@ -8,6 +8,7 @@ import com.bandi.backend.repository.ClanGatherSessionRepository;
 import com.bandi.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Random;
 
+// 테스트용 더미 데이터 API: 데이터를 삭제·생성하므로 로컬(local) 프로필에서만 등록 (운영 prod 에서는 404)
+@Profile("local")
 @RestController
 @RequestMapping("/api/test")
 @RequiredArgsConstructor

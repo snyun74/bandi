@@ -6,6 +6,7 @@ import SectionTitle from '../components/common/SectionTitle';
 import CommonModal from '../components/common/CommonModal';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
 import { validateFileSize } from '../utils/fileUtils';
+import UnionChatPanel from '../components/union/UnionChatPanel';
 
 interface ChatMessage {
     cnMsgNo: number;
@@ -52,6 +53,9 @@ const GroupChatRoom: React.FC = () => {
 
     // Members Popup
     const [isMembersPopupOpen, setIsMembersPopupOpen] = useState(false);
+
+    // 해산된 밴드 연합 채팅방이면 입력 불가 (일반 그룹 채팅방은 항상 false)
+    const [chatReadOnly, setChatReadOnly] = useState(false);
     const [chatMembers, setChatMembers] = useState<any[]>([]);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -444,6 +448,9 @@ const GroupChatRoom: React.FC = () => {
                 </div>
             </div>
 
+            {/* 밴드 연합 채팅방일 때만 표시 (일반 그룹 채팅방은 변화 없음) */}
+            {roomNo && <UnionChatPanel grpChatNo={roomNo} onReadOnlyChange={setChatReadOnly} />}
+
             {/* Message List */}
             <div ref={messagesContainerRef} onScroll={handleScroll} className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 pb-[80px]">
                 {isFetchingOld && <div className="text-center py-2 text-xs text-gray-400">불러오는 중...</div>}
@@ -453,7 +460,18 @@ const GroupChatRoom: React.FC = () => {
                     <div className="text-center mt-10 text-gray-400">대화 내용이 없습니다.</div>
                 ) : (
                     messages.map((msg, index) => {
-                        const showProfile = !msg.isMyMessage && (index === 0 || messages[index - 1].sndUserId !== msg.sndUserId);
+                        // 연합 채팅방 시스템 안내 (밴드 참여·초대·해산 등)
+                        if (msg.msgTypeCd === 'SYSTEM') {
+                            return (
+                                <div key={msg.cnMsgNo} className="flex justify-center">
+                                    <span className="max-w-[90%] text-center text-[11px] leading-4 text-[#3F4A50] bg-[#DCE5EA] rounded-full px-3 py-1">
+                                        {msg.msg}
+                                    </span>
+                                </div>
+                            );
+                        }
+                        const prevMsg = index > 0 ? messages[index - 1] : null;
+                        const showProfile = !msg.isMyMessage && (index === 0 || prevMsg?.msgTypeCd === 'SYSTEM' || prevMsg?.sndUserId !== msg.sndUserId);
                         return (
                             <div key={msg.cnMsgNo} className={`flex w-full min-w-0 ${msg.isMyMessage ? 'justify-end' : 'justify-start'}`}>
                                 {!msg.isMyMessage && (
@@ -607,6 +625,11 @@ const GroupChatRoom: React.FC = () => {
 
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
 
+            {chatReadOnly ? (
+                <div className="absolute bottom-0 left-0 right-0 bg-white px-4 py-4 border-t border-gray-200 z-40 text-center text-[13px] text-gray-500">
+                    해산된 연합 채팅방입니다. 메시지를 보낼 수 없어요.
+                </div>
+            ) : (
             <form onSubmit={handleSendMessage} className="absolute bottom-0 left-0 right-0 bg-white px-4 py-3 border-t border-gray-200 flex items-end gap-3 z-40">
                 <button type="button" onClick={() => setIsMenuOpen(!isMenuOpen)} className={`text-gray-400 hover:text-gray-600 mb-2 transition-transform duration-200 ${isMenuOpen ? 'rotate-45' : ''}`}>
                     <FaPlus size={24} />
@@ -618,6 +641,7 @@ const GroupChatRoom: React.FC = () => {
                     <FaPaperPlane size={20} />
                 </button>
             </form>
+            )}
 
             <CommonModal isOpen={isAlertOpen} type="alert" message={alertMessage} onConfirm={() => setIsAlertOpen(false)} />
             <CommonModal isOpen={isConfirmOpen} type="confirm" message={confirmMessage} onConfirm={executeLeaveRoom} onCancel={() => setIsConfirmOpen(false)} />

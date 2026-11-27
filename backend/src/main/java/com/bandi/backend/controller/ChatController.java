@@ -57,10 +57,15 @@ public class ChatController {
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/message")
-    public ResponseEntity<com.bandi.backend.dto.ChatMessageDto> createMessage(
+    public ResponseEntity<?> createMessage(
             @org.springframework.web.bind.annotation.RequestBody com.bandi.backend.dto.ChatMessageCreateDto dto) {
-        com.bandi.backend.dto.ChatMessageDto savedMessage = chatService.saveMessage(dto);
-        return ResponseEntity.ok(savedMessage);
+        try {
+            com.bandi.backend.dto.ChatMessageDto savedMessage = chatService.saveMessage(dto);
+            return ResponseEntity.ok(savedMessage);
+        } catch (IllegalStateException e) {
+            // 해산된 연합 채팅방 등 전송 불가 상태 (그 외 기존 동작은 그대로)
+            return ResponseEntity.status(403).body(java.util.Map.of("message", e.getMessage()));
+        }
     }
 
     @org.springframework.web.bind.annotation.PostMapping(value = "/upload", consumes = { "multipart/form-data" })

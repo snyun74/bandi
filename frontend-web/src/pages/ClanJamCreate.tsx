@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FaChevronLeft, FaCheckSquare, FaRegSquare, FaTimes, FaCamera } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 import SectionTitle from '../components/common/SectionTitle';
@@ -15,6 +15,22 @@ interface CommDetail {
 const ClanJamCreate: React.FC = () => {
     const navigate = useNavigate();
     const { clanId } = useParams<{ clanId: string }>();
+
+    // 연합 채팅방에서 들어온 경우만 연합 합주방 (화면·조건은 기존 '방 생성'과 동일, 참여 범위만 연합 채팅방 참여자로 제한)
+    const [searchParams] = useSearchParams();
+    const unionNo = searchParams.get('unionNo');
+    const [unionNm, setUnionNm] = useState<string | null>(null);
+    useEffect(() => {
+        if (!unionNo || !clanId) return;
+        const uid = localStorage.getItem('userId') || '';
+        fetch(`/api/unions/clan/${clanId}?userId=${encodeURIComponent(uid)}`)
+            .then(res => (res.ok ? res.json() : []))
+            .then((list: { unionNo: number; unionNm: string }[]) => {
+                const found = list.find(u => String(u.unionNo) === String(unionNo));
+                setUnionNm(found ? found.unionNm : '');
+            })
+            .catch(() => setUnionNm(''));
+    }, [unionNo, clanId]);
 
     // Form inputs
     const [title, setTitle] = useState('');
@@ -178,7 +194,8 @@ const ClanJamCreate: React.FC = () => {
             secret: isPrivate,
             password: isPrivate ? password : "",
             userId,
-            sessions: sessionCodes
+            sessions: sessionCodes,
+            unionNo: unionNo ? Number(unionNo) : null
         };
 
         const formData = new FormData();
@@ -216,6 +233,17 @@ const ClanJamCreate: React.FC = () => {
 
             {/* Content Scrollable Area */}
             <div className="flex-1 overflow-y-auto px-6 pb-20 space-y-6">
+
+                {/* 연합 합주방 표시 (연합 채팅방에서 들어온 경우만) */}
+                {unionNo && (
+                    <div className="space-y-1.5 rounded-xl bg-[#F1F8FB] px-3 py-2.5">
+                        <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-extrabold text-white bg-[#003C48] rounded px-1.5 py-0.5">연합</span>
+                            <span className="text-[13px] font-bold text-[#24505C] truncate">{unionNm ? `${unionNm} · 연합 합주방` : '연합 합주방'}</span>
+                        </div>
+                        <p className="text-[11px] text-[#3F4A50]">참여 범위: 연합 채팅방 참여자만 참여할 수 있어요.</p>
+                    </div>
+                )}
 
                 {/* Profile Image Upload */}
                 <div className="flex flex-col items-center justify-center -mt-2 mb-2">

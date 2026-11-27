@@ -18,6 +18,7 @@ import GatheringApplyModal from '../components/GatheringApplyModal';
 import DefaultProfile from '../components/common/DefaultProfile';
 import ClanJamSelectModal, { type EligibleJam } from '../components/clan/ClanJamSelectModal';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
+import ClanUnionSection from '../components/union/ClanUnionSection';
 import ClanIntroTemplateEditor, { parseClanIntroText, getDisplayIntroSummary, validateClanIntro } from '../components/clan/ClanIntroTemplateEditor';
 
 interface ClanDetailData {
@@ -698,6 +699,7 @@ const ClanDetail: React.FC = () => {
                                     {/* Jam Info Description */}
                                     <div className="p-2 min-h-[42px] flex flex-col justify-center">
                                         <h4 className="text-[11px] font-bold text-[#0B1114] leading-[14px] line-clamp-1">
+                                            {jam.unionNo && <span className="text-[#006F94] mr-0.5">[연합]</span>}
                                             {jam.title}
                                         </h4>
                                         <p className="text-[9px] font-medium text-[#525252] leading-[12px] line-clamp-1 mt-0.5">
@@ -713,6 +715,11 @@ const ClanDetail: React.FC = () => {
                         </div>
                     )}
                 </section>
+
+                {/* ─────────────────────────────────────────────────────────────
+                    영역 3-1. 밴드 연합 (신규, 기존 영역은 변경 없음)
+                ───────────────────────────────────────────────────────────── */}
+                {id && <ClanUnionSection clanId={id} myRole={myRole} />}
 
                 {/* ─────────────────────────────────────────────────────────────
                     영역 4. 밴드 게시판

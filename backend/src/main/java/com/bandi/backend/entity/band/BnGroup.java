@@ -62,4 +62,12 @@ public class BnGroup {
 
     @Column(name = "ATTACH_NO")
     private Long attachNo;
+
+    // 밴드연합고유번호 (연합 합주방만)
+    @Column(name = "UNION_NO")
+    private Long unionNo;
+
+    // 연결그룹채팅고유번호 (연합 합주방이 만들어진 연합 채팅방)
+    @Column(name = "GRP_CHAT_NO")
+    private Long grpChatNo;
 }

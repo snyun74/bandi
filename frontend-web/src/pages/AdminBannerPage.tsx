@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import CommonModal from '../components/common/CommonModal';
 import { validateFileSize } from '../utils/fileUtils';
 
+import { adminFetch } from '../utils/adminFetch';
 /** 배너 정보 (CM_AD_BANNER) */
 interface AdBanner {
     adBannerNo: number;
@@ -170,7 +171,7 @@ const AdminBannerPage: React.FC = () => {
         }
         setLoading(true);
         try {
-            const res = await fetch(`/api/admin/banners?userId=${encodeURIComponent(userId)}`);
+            const res = await adminFetch(`/api/admin/banners?userId=${encodeURIComponent(userId)}`);
             if (res.ok) {
                 setBanners(await res.json());
             } else {
@@ -317,7 +318,7 @@ const AdminBannerPage: React.FC = () => {
         const isEdit = form.adBannerNo !== null;
         setSaving(true);
         try {
-            const res = await fetch(isEdit ? `/api/admin/banners/${form.adBannerNo}` : '/api/admin/banners', {
+            const res = await adminFetch(isEdit ? `/api/admin/banners/${form.adBannerNo}` : '/api/admin/banners', {
                 method: isEdit ? 'PUT' : 'POST',
                 body: formData,
             });
@@ -351,7 +352,7 @@ const AdminBannerPage: React.FC = () => {
     const toggleUse = async (b: AdBanner, next: 'Y' | 'N') => {
         setConfirmState(null);
         try {
-            const res = await fetch(
+            const res = await adminFetch(
                 `/api/admin/banners/${b.adBannerNo}/use?useYn=${next}&userId=${encodeURIComponent(userId)}`,
                 { method: 'PATCH' }
             );

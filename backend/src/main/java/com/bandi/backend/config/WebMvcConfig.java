@@ -2,12 +2,25 @@ package com.bandi.backend.config;
 
 import com.bandi.backend.utils.FileStorageUtil;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.nio.file.Paths;
 
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
+
+    private final AdminAuthInterceptor adminAuthInterceptor;
+
+    public WebMvcConfig(AdminAuthInterceptor adminAuthInterceptor) {
+        this.adminAuthInterceptor = adminAuthInterceptor;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        // 관리자 API 권한 확인 (제외 대상은 AdminAuthInterceptor 내부에서 판단)
+        registry.addInterceptor(adminAuthInterceptor).addPathPatterns("/api/admin/**");
+    }
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {

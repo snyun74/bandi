@@ -5,6 +5,7 @@ import FindIdPage from './pages/FindIdPage';
 import FindPasswordPage from './pages/FindPasswordPage';
 import KakaoCallback from './pages/auth/KakaoCallback';
 import SignupPage from './pages/SignupPage';
+import RequireAdmin from './components/common/RequireAdmin';
 import MainLayout from './components/layout/MainLayout';
 import HomePage from './pages/HomePage';
 import FreeJam from './pages/FreeJam';
@@ -39,6 +40,8 @@ import ClanBoardPostDetail from './pages/ClanBoardPostDetail';
 import VoteList from './pages/VoteList';
 import BoardList from './pages/BoardList';
 import BoardTypeList from './pages/BoardTypeList';
+import UnionRequestPage from './pages/UnionRequestPage';
+import UnionInboxPage from './pages/UnionInboxPage';
 import BoardWrite from './pages/BoardWrite';
 import BoardDetail from './pages/BoardDetail';
 import MyJamList from './pages/MyJamList';
@@ -189,18 +192,21 @@ function App() {
             <Route index element={<HomePage />} /> {/* Default to Home */}
             <Route path="home" element={<HomePage />} />
             <Route path="profile" element={<MyProfile />} />
-            <Route path="admin" element={<AdminPage />} />
-            <Route path="admin/banners" element={<AdminBannerPage />} />
-            <Route path="admin/clans" element={<AdminClanApprovalPage />} />
-            <Route path="admin/qa" element={<AdminQaPage />} />
-            <Route path="admin/users" element={<AdminUserManagement />} />
-            <Route path="admin/notices" element={<AdminNoticeManagement />} />
-            <Route path="admin/push" element={<AdminPushPage />} />
-            <Route path="admin/report-block" element={<AdminReportBlockPage />} />
-            <Route path="admin/jams" element={<AdminJamManagement />} />
-            <Route path="admin/partner-approval" element={<AdminPartnerApprovalPage />} />
-            <Route path="admin/ambassadors" element={<AdminAmbassadorPage />} />
-            <Route path="admin/studio-directory" element={<AdminStudioDirectoryPage />} />
+            {/* 관리자 화면: 서버에서 관리자 여부 확인 후에만 표시 (주소 직접 입력 차단) */}
+            <Route element={<RequireAdmin />}>
+              <Route path="admin" element={<AdminPage />} />
+              <Route path="admin/banners" element={<AdminBannerPage />} />
+              <Route path="admin/clans" element={<AdminClanApprovalPage />} />
+              <Route path="admin/qa" element={<AdminQaPage />} />
+              <Route path="admin/users" element={<AdminUserManagement />} />
+              <Route path="admin/notices" element={<AdminNoticeManagement />} />
+              <Route path="admin/push" element={<AdminPushPage />} />
+              <Route path="admin/report-block" element={<AdminReportBlockPage />} />
+              <Route path="admin/jams" element={<AdminJamManagement />} />
+              <Route path="admin/partner-approval" element={<AdminPartnerApprovalPage />} />
+              <Route path="admin/ambassadors" element={<AdminAmbassadorPage />} />
+              <Route path="admin/studio-directory" element={<AdminStudioDirectoryPage />} />
+            </Route>
             <Route path="partner/apply" element={<ApplyPartnerPage />} />
             <Route path="partner/info" element={<PartnerInfoPage />} />
             <Route path="partner/manage" element={<PartnerManagePage />} />
@@ -246,6 +252,10 @@ function App() {
             <Route path="jam/room/:jamId" element={<ClanJamDetail />} />
             <Route path="jam/my" element={<MyJamList />} />
             <Route path="clan/jam/:clanId/create" element={<ClanJamCreate />} />
+            {/* 밴드 연합 */}
+            <Route path="clan/:clanId/union/request" element={<UnionRequestPage />} />
+            <Route path="clan/:clanId/union/:unionNo/add-band" element={<UnionRequestPage />} />
+            <Route path="clan/:clanId/union/requests" element={<UnionInboxPage />} />
             <Route path="clan/board/:clanId/:boardTypeNo" element={<ClanBoardPostList />} />
             <Route path="clan/board/:clanId/:boardTypeNo/create" element={<ClanBoardPostCreate />} />
             <Route path="clan/board/:clanId/:boardTypeNo/post/:boardNo" element={<ClanBoardPostDetail />} />

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FaChevronLeft, FaSearch, FaMusic, FaPlus, FaTrash, FaBell, FaArrowRight } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
 
+import { adminFetch } from '../utils/adminFetch';
 // Local custom modal for advanced content
 const CustomAdminModal: React.FC<{
     isOpen: boolean;
@@ -101,7 +102,7 @@ const AdminJamManagement: React.FC = () => {
 
         setLoading(true);
         try {
-            const res = await fetch(`/api/admin/jams?page=${currentPage}&size=30&searchKeyword=${encodeURIComponent(keyword)}`);
+            const res = await adminFetch(`/api/admin/jams?page=${currentPage}&size=30&searchKeyword=${encodeURIComponent(keyword)}`);
             if (res.ok) {
                 const data = await res.json();
                 if (data.length < 30) {
@@ -206,7 +207,7 @@ const AdminJamManagement: React.FC = () => {
         if (!selectedJamId) return;
         const userId = localStorage.getItem('userId') || 'admin';
         try {
-            const res = await fetch(`/api/admin/jams/${selectedJamId}/sessions`, {
+            const res = await adminFetch(`/api/admin/jams/${selectedJamId}/sessions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ sessionTypeCd: selectedSessionType, userId })
@@ -229,7 +230,7 @@ const AdminJamManagement: React.FC = () => {
         setIsDeleteSessionModalOpen(true);
 
         try {
-            const res = await fetch(`/api/admin/jams/${bnNo}/sessions`);
+            const res = await adminFetch(`/api/admin/jams/${bnNo}/sessions`);
             if (res.ok) {
                 setJamSessions(await res.json());
             } else {
@@ -256,7 +257,7 @@ const AdminJamManagement: React.FC = () => {
         if (!selectedJamId || !sessionToDelete) return;
 
         try {
-            const res = await fetch(`/api/admin/jams/${selectedJamId}/sessions/${sessionToDelete}`, { method: 'DELETE' });
+            const res = await adminFetch(`/api/admin/jams/${selectedJamId}/sessions/${sessionToDelete}`, { method: 'DELETE' });
             if (res.ok) {
                 setJamSessions(prev => prev.filter(s => s.bnSessionNo !== sessionToDelete));
                 showAlert('세션이 삭제되었습니다.');
@@ -282,7 +283,7 @@ const AdminJamManagement: React.FC = () => {
         const adminUserId = localStorage.getItem('userId') || 'admin';
 
         try {
-            const res = await fetch(`/api/admin/jams/${selectedJamId}/push`, {
+            const res = await adminFetch(`/api/admin/jams/${selectedJamId}/push`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ pushMessage, adminUserId })

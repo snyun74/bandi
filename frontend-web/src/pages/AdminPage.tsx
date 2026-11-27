@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaAd, FaUserShield, FaHeadset, FaUserCog, FaBell, FaMusic, FaStore, FaMedal, FaMapMarkedAlt, FaPaperPlane } from 'react-icons/fa';
 
+import { adminFetch } from '../utils/adminFetch';
 const AdminPage: React.FC = () => {
     const navigate = useNavigate();
     const [counts, setCounts] = useState<{ pendingClans: number; unansweredQas: number; reportCount: number }>({
@@ -22,28 +23,28 @@ const AdminPage: React.FC = () => {
     useEffect(() => {
         const fetchCounts = async () => {
             try {
-                const res = await fetch('/api/admin/clans/dashboard/counts');
+                const res = await adminFetch('/api/admin/clans/dashboard/counts');
                 if (res.ok) {
                     const data = await res.json();
                     setCounts(data);
                 }
 
                 // Fetch User Stats
-                const userRes = await fetch('/api/admin/users/stats');
+                const userRes = await adminFetch('/api/admin/users/stats');
                 if (userRes.ok) {
                     const userData = await userRes.json();
                     setUserStats(userData);
                 }
 
                 // Fetch Pending Partner Count
-                const partnerRes = await fetch('/api/admin/partners');
+                const partnerRes = await adminFetch('/api/admin/partners');
                 if (partnerRes.ok) {
                     const partnerData = await partnerRes.json();
                     setPendingPartnerCount(partnerData.filter((p: any) => p.partnerStatCd === 'R').length);
                 }
 
                 // Fetch Pending Ambassador Count
-                const ambassadorRes = await fetch('/api/admin/ambassadors/pending-count');
+                const ambassadorRes = await adminFetch('/api/admin/ambassadors/pending-count');
                 if (ambassadorRes.ok) {
                     const ambassadorData = await ambassadorRes.json();
                     setPendingAmbassadorCount(ambassadorData.pendingCount || 0);

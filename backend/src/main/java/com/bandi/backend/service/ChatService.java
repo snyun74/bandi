@@ -156,10 +156,15 @@ public class ChatService {
 
                 UNION ALL
 
-                -- 그룹 채팅
+                -- 그룹 채팅 (해산된 밴드 연합 채팅방은 이름 뒤에 '(해산됨)' 표시)
                 SELECT
                     CNR.GRP_CHAT_NO AS ROOM_NO,
-                    CNR.GRP_CHAT_ROOM_NM AS ROOM_NM,
+                    CASE WHEN CNR.CHAT_TYPE_CD = 'UNION' AND EXISTS (
+                             SELECT 1 FROM CN_UNION UN
+                              WHERE UN.UNION_NO = CNR.UNION_NO AND UN.UNION_STAT_CD = 'D')
+                         THEN CNR.GRP_CHAT_ROOM_NM || ' (해산됨)'
+                         ELSE CNR.GRP_CHAT_ROOM_NM
+                    END AS ROOM_NM,
                     (
                       SELECT 
                         CASE 
@@ -774,6 +779,16 @@ public class ChatService {
 
       return resultDto;
     } else if ("GROUP".equals(roomType)) { // GROUP section
+      // 해산된 밴드 연합 채팅방은 메시지 전송 불가 (일반 그룹 채팅방은 조건 없음)
+      Number dissolved = (Number) entityManager.createNativeQuery(
+          "SELECT COUNT(1) FROM CM_GRP_CHAT_ROOM R JOIN CN_UNION U ON U.UNION_NO = R.UNION_NO " +
+              "WHERE R.GRP_CHAT_NO = :roomNo AND R.CHAT_TYPE_CD = 'UNION' AND U.UNION_STAT_CD = 'D'")
+          .setParameter("roomNo", dto.getCnNo())
+          .getSingleResult();
+      if (dissolved.longValue() > 0) {
+        throw new IllegalStateException("해산된 연합 채팅방에는 메시지를 보낼 수 없습니다.");
+      }
+
       com.bandi.backend.entity.cm.CmGrpChatMessage message = new com.bandi.backend.entity.cm.CmGrpChatMessage();
       message.setGrpChatNo(dto.getCnNo());
       message.setGrpChatSndUserId(dto.getSndUserId());

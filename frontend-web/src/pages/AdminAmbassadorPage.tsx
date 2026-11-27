@@ -8,6 +8,7 @@ import {
 import CommonModal from '../components/common/CommonModal';
 import { AdminAmbassadorCourseDelegateModal } from '../components/admin/AdminAmbassadorCourseDelegateModal';
 
+import { adminFetch } from '../utils/adminFetch';
 interface AdminAmbassadorItem {
     userId: string;
     userNm: string;
@@ -65,7 +66,7 @@ const AdminAmbassadorPage: React.FC = () => {
     const loadAmbassadors = async () => {
         setLoading(true);
         try {
-            const res = await fetch('/api/admin/ambassadors');
+            const res = await adminFetch('/api/admin/ambassadors');
             if (res.ok) {
                 const data = await res.json();
                 setAmbassadors(data);
@@ -85,7 +86,7 @@ const AdminAmbassadorPage: React.FC = () => {
             message: `'${userNm || targetUserId}' 회원을 엠버서더로 승인하시겠습니까?\n승인 시 교육과정 및 강의 개설 권한이 부여됩니다.`,
             onConfirm: async () => {
                 try {
-                    const res = await fetch(`/api/admin/ambassadors/${targetUserId}/status?status=A&userId=${adminUserId}`, {
+                    const res = await adminFetch(`/api/admin/ambassadors/${targetUserId}/status?status=A&userId=${adminUserId}`, {
                         method: 'PUT'
                     });
                     if (res.ok) {
@@ -132,7 +133,7 @@ const AdminAmbassadorPage: React.FC = () => {
         }
 
         try {
-            const res = await fetch(`/api/admin/ambassadors/${selectedUserId}/status?status=J&rejectReason=${encodeURIComponent(rejectReason.trim())}&userId=${adminUserId}`, {
+            const res = await adminFetch(`/api/admin/ambassadors/${selectedUserId}/status?status=J&rejectReason=${encodeURIComponent(rejectReason.trim())}&userId=${adminUserId}`, {
                 method: 'PUT'
             });
 

@@ -17,4 +17,5 @@ public class BandCreateRequestDto {
     private String userId;
     private List<String> sessions;
     private Long attachNo;
+    private Long unionNo;   // 연합 합주방일 때만 (연합 채팅방 참여자만 생성·참여 가능)
 }

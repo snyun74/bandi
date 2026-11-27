@@ -7,6 +7,7 @@ import {
 import CommonModal from '../components/common/CommonModal';
 import { formatAccountNumber } from '../utils/bankUtils';
 
+import { adminFetch } from '../utils/adminFetch';
 interface PartnerItem {
     partnerNo: number;
     userId: string;
@@ -50,7 +51,7 @@ const AdminPartnerApprovalPage: React.FC = () => {
     const loadPartners = async () => {
         setLoading(true);
         try {
-            const res = await fetch('/api/admin/partners');
+            const res = await adminFetch('/api/admin/partners');
             if (res.ok) {
                 const data = await res.json();
                 setPartnerList(data || []);
@@ -79,7 +80,7 @@ const AdminPartnerApprovalPage: React.FC = () => {
 
         showConfirm(msg, async () => {
             try {
-                const res = await fetch(`/api/admin/partners/${partnerNo}/status?status=${status}&userId=${adminUserId}`, {
+                const res = await adminFetch(`/api/admin/partners/${partnerNo}/status?status=${status}&userId=${adminUserId}`, {
                     method: 'PUT'
                 });
                 if (res.ok) {

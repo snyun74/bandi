@@ -33,6 +33,7 @@ interface JamRoom {
     description?: string;
     attachFilePath?: string;
     roles: JamRole[];
+    unionNo?: number | null; // 연합 합주방이면 연합 번호
 }
 
 const ClanJamList: React.FC = () => {
@@ -732,6 +733,7 @@ const ClanJamList: React.FC = () => {
                                                             title={room.title}
                                                         >
                                                             {room.secret && <FaLock size={10} className="text-gray-400 shrink-0" />}
+                                                            {room.unionNo && <span className="shrink-0 text-[9px] font-extrabold text-white bg-[#003C48] rounded px-1 py-px">연합</span>}
                                                             <span className="truncate">{room.title}</span>
                                                         </div>
                                                         <div className="text-[10px] text-[#737373] truncate mt-0.5" title={`${room.songTitle} - ${room.artist}`}>
@@ -844,6 +846,7 @@ const ClanJamList: React.FC = () => {
 
                                         <div className="flex-1 min-w-0 space-y-1">
                                             <h3 className="text-[16px] font-bold leading-[20px] text-[#0B1114] truncate group-hover:text-[#00BDF8] transition-colors">
+                                                {room.unionNo && <span className="align-middle mr-1 text-[10px] font-extrabold text-white bg-[#003C48] rounded px-1.5 py-0.5">연합</span>}
                                                 {room.title}
                                             </h3>
                                             <p className="text-[12px] font-medium leading-[18px] text-[#737373] truncate min-h-[18px]">

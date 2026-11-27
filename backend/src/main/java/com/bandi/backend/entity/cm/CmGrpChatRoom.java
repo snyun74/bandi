@@ -31,6 +31,18 @@ public class CmGrpChatRoom implements Persistable<Long> {
     @Column(name = "upd_id", length = 20, nullable = false)
     private String updId;
 
+    // 그룹채팅유형코드 (COMMON:일반, UNION:밴드연합) - NOT NULL 이므로 기본값 필수
+    @Column(name = "chat_type_cd", length = 20, nullable = false)
+    private String chatTypeCd = "COMMON";
+
+    // 밴드연합고유번호 (연합 채팅방만)
+    @Column(name = "union_no")
+    private Long unionNo;
+
+    // 연합요청밴드고유번호 (연합 채팅방만)
+    @Column(name = "req_cn_no")
+    private Long reqCnNo;
+
     @Transient
     private boolean isNew = true;
 

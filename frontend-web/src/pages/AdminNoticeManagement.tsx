@@ -4,6 +4,7 @@ import { FaArrowLeft, FaPlus, FaSave, FaEdit, FaTrash, FaCheckCircle, FaExclamat
 import CommonModal from '../components/common/CommonModal';
 import { linkifyText } from '../utils/textUtils';
 
+import { adminFetch } from '../utils/adminFetch';
 interface Notice {
     noticeNo: number | null;
     title: string;
@@ -42,7 +43,7 @@ const AdminNoticeManagement: React.FC = () => {
 
     const fetchNotices = async () => {
         try {
-            const res = await fetch('/api/admin/notices/list');
+            const res = await adminFetch('/api/admin/notices/list');
             if (res.ok) {
                 const data = await res.json();
                 setNotices(data);
@@ -130,7 +131,7 @@ const AdminNoticeManagement: React.FC = () => {
         };
 
         try {
-            const res = await fetch(`/api/admin/notices/save?userId=${userId}`, {
+            const res = await adminFetch(`/api/admin/notices/save?userId=${userId}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(submitData)
