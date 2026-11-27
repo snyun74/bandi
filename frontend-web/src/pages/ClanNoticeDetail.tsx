@@ -4,6 +4,7 @@ import { FaChevronLeft, FaPaperPlane, FaRegBookmark, FaBookmark } from 'react-ic
 import CommonModal from '../components/common/CommonModal';
 import SectionTitle from '../components/common/SectionTitle';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
+import YouTubeEmbed from '../components/common/YouTubeEmbed';
 
 const UserAvatar: React.FC<{ userId: string; size?: string; onClick?: () => void }> = ({ userId, size = "w-8 h-8", onClick }) => {
     const [img, setImg] = React.useState<string | null | undefined>(undefined);
@@ -335,22 +336,6 @@ const ClanNoticeDetail: React.FC = () => {
         ));
     };
 
-    const getEmbedUrl = (url: string) => {
-        if (!url) return '';
-        let videoId = '';
-        if (url.includes('youtu.be/')) {
-            videoId = url.split('youtu.be/')[1];
-        } else if (url.includes('youtube.com/watch?v=')) {
-            videoId = url.split('v=')[1];
-            const ampersandPosition = videoId.indexOf('&');
-            if (ampersandPosition !== -1) {
-                videoId = videoId.substring(0, ampersandPosition);
-            }
-        } else if (url.includes('youtube.com/embed/')) {
-            return url;
-        }
-        return `https://www.youtube.com/embed/${videoId}`;
-    };
 
     return (
         <div className="flex flex-col h-full bg-white font-['Pretendard']">
@@ -388,14 +373,8 @@ const ClanNoticeDetail: React.FC = () => {
 
                     {/* YouTube Video */}
                     {notice.youtubeUrl && (
-                        <div className="mb-6 aspect-video">
-                            <iframe
-                                src={getEmbedUrl(notice.youtubeUrl)}
-                                title="YouTube video player"
-                                className="w-full h-full rounded-lg"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                            ></iframe>
+                        <div className="mb-6">
+                            <YouTubeEmbed url={notice.youtubeUrl} />
                         </div>
                     )}
                 </div>

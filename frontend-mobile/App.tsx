@@ -327,6 +327,12 @@ function App(): React.JSX.Element {
         setSupportMultipleWindows={false}
         onShouldStartLoadWithRequest={(request) => {
           const url = request.url;
+          // iOS 는 화면 안 iframe(유튜브 미리보기 등) 로드도 이 콜백을 거친다.
+          // 하위 프레임 로드는 화면 이동이 아니므로 허용 (외부 앱으로 넘기면 페이지 진입 시 유튜브 앱이 열림)
+          // ※ 이 수정이 포함된 iOS 빌드 번호(7)는 웹 YouTubeEmbed 의 IOS_IFRAME_FIXED_BUILD 와 맞춰야 함
+          if (Platform.OS === 'ios' && request.isTopFrame === false) {
+            return true;
+          }
           // 내부 네비게이션 또는 초기/현재 로드 허용
           if (
             !url ||

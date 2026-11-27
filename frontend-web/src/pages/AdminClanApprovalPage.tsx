@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaChevronLeft, FaCheck, FaTimes, FaQuestion, FaGlobe } from 'react-icons/fa';
 import CommonModal from '../components/common/CommonModal';
+import YouTubeEmbed, { getYouTubeVideoId } from '../components/common/YouTubeEmbed';
 
 interface AdminClanApprovalDto {
     cnNo: number;
@@ -82,23 +83,7 @@ const AdminClanApprovalPage: React.FC = () => {
         return `${dateString.substring(0, 4)}.${dateString.substring(4, 6)}.${dateString.substring(6, 8)}`;
     };
 
-    const isYouTubeUrl = (url: string) => {
-        return url.includes('youtube.com') || url.includes('youtu.be');
-    };
 
-    const getYouTubeEmbedUrl = (url: string) => {
-        let videoId = '';
-        try {
-            if (url.includes('youtu.be/')) {
-                videoId = url.split('youtu.be/')[1].split('?')[0];
-            } else if (url.includes('watch?v=')) {
-                videoId = new URL(url).searchParams.get('v') || '';
-            } else if (url.includes('youtube.com/embed/')) {
-                videoId = url.split('youtube.com/embed/')[1].split('?')[0];
-            }
-        } catch { }
-        return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
-    };
 
 
     return (
@@ -191,16 +176,8 @@ const AdminClanApprovalPage: React.FC = () => {
                                         </a>
                                     </div>
 
-                                    {isYouTubeUrl(clan.cnUrl) && getYouTubeEmbedUrl(clan.cnUrl) ? (
-                                        <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-                                            <iframe
-                                                className="absolute top-0 left-0 w-full h-full"
-                                                src={getYouTubeEmbedUrl(clan.cnUrl)!}
-                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                allowFullScreen
-                                                title="YouTube Preview"
-                                            />
-                                        </div>
+                                    {getYouTubeVideoId(clan.cnUrl) ? (
+                                        <YouTubeEmbed url={clan.cnUrl} title="YouTube Preview" />
                                     ) : (
                                         <div className="h-40 flex items-center justify-center text-gray-400 text-sm">
                                             <a

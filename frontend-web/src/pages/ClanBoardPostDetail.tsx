@@ -4,6 +4,7 @@ import { FaChevronLeft, FaHeart, FaRegHeart, FaRegCommentDots, FaRegBookmark, Fa
 import CommonModal from '../components/common/CommonModal';
 import SectionTitle from '../components/common/SectionTitle';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
+import YouTubeEmbed from '../components/common/YouTubeEmbed';
 
 const UserAvatar: React.FC<{ userId: string; size?: string; isAnonymous?: boolean; onClick?: () => void }> = ({ userId, size = 'w-8 h-8', isAnonymous = false, onClick }) => {
     const [img, setImg] = React.useState<string | null | undefined>(undefined);
@@ -501,25 +502,6 @@ const ClanBoardPostDetail: React.FC = () => {
         }
     };
 
-    const getEmbedUrl = (url: string) => {
-        let videoId = "";
-        if (url.includes("youtube.com/watch?v=")) {
-            videoId = url.split("v=")[1];
-        } else if (url.includes("youtu.be/")) {
-            videoId = url.split("youtu.be/")[1];
-        } else if (url.includes("youtube.com/embed/")) {
-            return url;
-        }
-
-        if (videoId) {
-            const ampersandPosition = videoId.indexOf('&');
-            if (ampersandPosition !== -1) {
-                videoId = videoId.substring(0, ampersandPosition);
-            }
-            return `https://www.youtube.com/embed/${videoId}`;
-        }
-        return url;
-    };
 
     const formatDate = (dateStr: string) => {
         if (!dateStr || typeof dateStr !== 'string' || dateStr.length < 12) return dateStr;
@@ -638,14 +620,8 @@ const ClanBoardPostDetail: React.FC = () => {
 
                     {/* YouTube Video */}
                     {post.youtubeUrl && (
-                        <div className="mb-6 aspect-video">
-                            <iframe
-                                src={getEmbedUrl(post.youtubeUrl)}
-                                title="YouTube video player"
-                                className="w-full h-full rounded-lg"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                            ></iframe>
+                        <div className="mb-6">
+                            <YouTubeEmbed url={post.youtubeUrl} />
                         </div>
                     )}
 

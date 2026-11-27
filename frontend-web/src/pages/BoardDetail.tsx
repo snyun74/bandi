@@ -6,6 +6,7 @@ import SectionTitle from '../components/common/SectionTitle';
 import ProfileEditModal from '../components/profile/ProfileEditModal';
 import BoardVoteBox from '../components/board/BoardVoteBox';
 import { validateFileSize } from '../utils/fileUtils';
+import YouTubeEmbed from '../components/common/YouTubeEmbed';
 
 const UserAvatar: React.FC<{ userId: string; size?: string; isAnonymous?: boolean; onClick?: () => void }> = ({ userId, size = 'w-8 h-8', isAnonymous = false, onClick }) => {
     const [img, setImg] = React.useState<string | null | undefined>(undefined);
@@ -516,25 +517,6 @@ const BoardDetail: React.FC = () => {
         return `${y}.${m}.${d} ${ampm} ${String(h).padStart(2, '0')}:${min}:${sec}`;
     };
 
-    const getEmbedUrl = (url: string) => {
-        let videoId = "";
-        if (url.includes("youtube.com/watch?v=")) {
-            videoId = url.split("v=")[1];
-        } else if (url.includes("youtu.be/")) {
-            videoId = url.split("youtu.be/")[1];
-        } else if (url.includes("youtube.com/embed/")) {
-            return url;
-        }
-
-        if (videoId) {
-            const ampersandPosition = videoId.indexOf('&');
-            if (ampersandPosition !== -1) {
-                videoId = videoId.substring(0, ampersandPosition);
-            }
-            return `https://www.youtube.com/embed/${videoId}`;
-        }
-        return url;
-    };
 
     if (!post) {
         return <div className="p-4 text-center">Loading...</div>;
@@ -642,14 +624,8 @@ const BoardDetail: React.FC = () => {
 
                     {/* YouTube Video */}
                     {post.youtubeUrl && (
-                        <div className="mb-6 aspect-video">
-                            <iframe
-                                src={getEmbedUrl(post.youtubeUrl)}
-                                title="YouTube video player"
-                                className="w-full h-full rounded-lg"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                            ></iframe>
+                        <div className="mb-6">
+                            <YouTubeEmbed url={post.youtubeUrl} />
                         </div>
                     )}
 
